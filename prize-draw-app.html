@@ -7,6 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <style>
         @font-face {
             font-family: 'Twemoji';
@@ -536,6 +537,20 @@
             color: #007662;
         }
 
+        .material-icons {
+            font-family: 'Material Icons';
+            font-weight: normal;
+            font-style: normal;
+            font-size: 1.5em;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+
         @media (max-width: 768px) {
             .header h1 {
                 font-size: 1.8em;
@@ -566,9 +581,9 @@
 
     <div id="ribbonContainer"></div>
 
-    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">🎵</button>
+    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music"><span class="material-icons">music_note</span></button>
 
-    <button class="settings-toggle" id="settingsToggle" title="Settings">⚙️</button>
+    <button class="settings-toggle" id="settingsToggle" title="Settings"><span class="material-icons">settings</span></button>
 
     <div class="container">
         <div class="header">
