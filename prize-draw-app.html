@@ -19,9 +19,9 @@
             min-height: 100vh;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             padding: 20px;
-            overflow: hidden;
+            overflow-y: auto;
             position: relative;
         }
 
@@ -756,6 +756,25 @@
                         }
                     }
                 });
+
+                // Set up file input change listeners
+                const excelUpload = document.getElementById('excelUpload');
+                if (excelUpload) {
+                    excelUpload.addEventListener('change', () => {
+                        if (excelUpload.files.length > 0) {
+                            this.importExcel();
+                        }
+                    });
+                }
+
+                const prizesExcelUpload = document.getElementById('prizesExcelUpload');
+                if (prizesExcelUpload) {
+                    prizesExcelUpload.addEventListener('change', () => {
+                        if (prizesExcelUpload.files.length > 0) {
+                            this.importPrizesExcel();
+                        }
+                    });
+                }
             },
 
             addParticipant() {
@@ -1042,12 +1061,14 @@
 
             importExcel() {
                 const fileInput = document.getElementById('excelUpload');
-                const file = fileInput.files[0];
                 
-                if (!file) {
-                    alert('Please select a file');
+                // If no file is selected, trigger the file chooser
+                if (!fileInput.files.length) {
+                    fileInput.click();
                     return;
                 }
+                
+                const file = fileInput.files[0];
 
                 if (typeof window.XLSX === 'undefined') {
                     alert('XLSX library is not loaded. Please refresh the page and try again.');
@@ -1100,12 +1121,14 @@
 
             importPrizesExcel() {
                 const fileInput = document.getElementById('prizesExcelUpload');
-                const file = fileInput.files[0];
                 
-                if (!file) {
-                    alert('Please select a file');
+                // If no file is selected, trigger the file chooser
+                if (!fileInput.files.length) {
+                    fileInput.click();
                     return;
                 }
+                
+                const file = fileInput.files[0];
 
                 if (typeof window.XLSX === 'undefined') {
                     alert('XLSX library is not loaded. Please refresh the page and try again.');
