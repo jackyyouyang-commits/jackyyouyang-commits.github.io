@@ -52,32 +52,6 @@
             z-index: 1;
         }
 
-        @keyframes snowfall {
-            0% {
-                top: -10px;
-                opacity: 1;
-                transform: translateX(0) rotateZ(0deg);
-            }
-            90% {
-                opacity: 1;
-            }
-            100% {
-                top: 100vh;
-                opacity: 0.3;
-                transform: translateX(var(--tx, 0px)) rotateZ(360deg);
-            }
-        }
-
-        .snowflake {
-            position: fixed;
-            top: -10px;
-            z-index: 2;
-            pointer-events: none;
-            font-size: 1.5em;
-            animation: snowfall linear infinite;
-            opacity: 0.9;
-        }
-
         .container {
             width: 100%;
             max-width: 1000px;
@@ -187,7 +161,6 @@
             display: block;
         }
 
-        /* Settings Page */
         .settings-section {
             margin-bottom: 40px;
         }
@@ -272,7 +245,6 @@
             background: #ff5252;
         }
 
-        /* Main Draw Page */
         .draw-container {
             text-align: center;
         }
@@ -290,6 +262,9 @@
             margin: 40px auto;
             cursor: pointer;
             transition: transform 0.3s;
+            font-size: 100px;
+            line-height: 220px;
+            user-select: none;
         }
 
         .gift-box:hover:not(.drawing) {
@@ -308,12 +283,6 @@
         @keyframes shake {
             0%, 100% { transform: rotate(-2deg) translateX(-5px); }
             50% { transform: rotate(2deg) translateX(5px); }
-        }
-
-        .gift-box svg {
-            width: 100%;
-            height: 100%;
-            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
         }
 
         .result {
@@ -510,7 +479,6 @@
 
     <div class="container">
         <div class="header">
-            <button class="music-toggle" id="musicToggle2" title="Toggle Christmas Music" style="position: static; margin-left: auto; margin-right: 0;">🎵</button>
             <h1>🎄 Cathay Pacific Christmas Party 2026 🎄</h1>
             <p>Prize Draw Extravaganza</p>
         </div>
@@ -525,19 +493,7 @@
             <div class="page active" id="draw-page">
                 <div class="draw-container">
                     <div class="draw-info" id="drawInfo">Click the gift box to draw a prize</div>
-                    
-                    <svg class="gift-box" id="giftBox" viewBox="0 0 200 200" onclick="app.draw()">
-                        <!-- Gift Box -->
-                        <rect x="40" y="60" width="120" height="100" fill="#E63946" stroke="#8B0000" stroke-width="2"/>
-                        <!-- Ribbon -->
-                        <rect x="95" y="50" width="10" height="120" fill="#FFD700"/>
-                        <circle cx="100" cy="110" r="8" fill="#FFD700"/>
-                        <!-- Bow -->
-                        <ellipse cx="85" cy="55" rx="12" ry="10" fill="#FFD700"/>
-                        <ellipse cx="115" cy="55" rx="12" ry="10" fill="#FFD700"/>
-                        <!-- Shine -->
-                        <ellipse cx="60" cy="75" rx="20" ry="15" fill="white" opacity="0.4"/>
-                    </svg>
+                    <div class="gift-box" id="giftBox" onclick="app.draw()">🎁</div>
 
                     <div class="result-overlay" id="resultOverlay" onclick="app.closeResult()"></div>
                     <div class="result" id="result">
@@ -579,8 +535,6 @@
         </div>
     </div>
 
-    <div id="ribbonContainer"></div>
-
     <script>
         const app = {
             prizes: [],
@@ -595,7 +549,6 @@
                 this.setupEventListeners();
                 this.render();
                 this.setupMusicToggle();
-                this.setupSnowflakes();
             },
 
             setupEventListeners() {
@@ -659,19 +612,6 @@
                 }
             },
 
-            setupSnowflakes() {
-                const snowflakeEmojis = ['❄️', '☃️', '⛄'];
-                for (let i = 0; i < 20; i++) {
-                    const snowflake = document.createElement('div');
-                    snowflake.className = 'snowflake';
-                    snowflake.textContent = snowflakeEmojis[Math.floor(Math.random() * snowflakeEmojis.length)];
-                    snowflake.style.left = Math.random() * 100 + '%';
-                    snowflake.style.animationDuration = (Math.random() * 10 + 10) + 's';
-                    snowflake.style.animationDelay = Math.random() * 2 + 's';
-                    document.body.appendChild(snowflake);
-                }
-            },
-
             draw() {
                 if (this.isDrawing || this.prizes.length === 0 || this.participants.length === 0) return;
                 
@@ -687,8 +627,6 @@
                     
                     document.getElementById('resultOverlay').classList.add('show');
                     document.getElementById('result').classList.add('show');
-                    
-                    this.celebrateWinner();
                     
                     document.getElementById('giftBox').classList.remove('drawing');
                     this.isDrawing = false;
@@ -711,23 +649,6 @@
             closeResult() {
                 document.getElementById('resultOverlay').classList.remove('show');
                 document.getElementById('result').classList.remove('show');
-            },
-
-            celebrateWinner() {
-                const ribbonContainer = document.getElementById('ribbonContainer');
-                for (let i = 0; i < 10; i++) {
-                    const ribbon = document.createElement('div');
-                    ribbon.style.position = 'absolute';
-                    ribbon.style.width = '15px';
-                    ribbon.style.height = '60px';
-                    ribbon.style.background = ['#E63946', '#FFD700', '#007662', '#1E90FF'][Math.floor(Math.random() * 4)];
-                    ribbon.style.left = Math.random() * window.innerWidth + 'px';
-                    ribbon.style.top = '-60px';
-                    ribbon.style.animation = `fall ${Math.random() * 2 + 2}s linear forwards`;
-                    ribbonContainer.appendChild(ribbon);
-                    
-                    setTimeout(() => ribbon.remove(), 3000);
-                }
             },
 
             addPrize() {
