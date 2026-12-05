@@ -967,10 +967,12 @@
                 const info = document.getElementById('drawInfo');
                 const remaining = this.prizes.length - this.drawnPrizes.length;
                 const current = this.drawnPrizes.length + 1;
-                info.textContent = `Prize ${current} of ${this.prizes.length}`;
+                const prizeName = this.prizes[current - 1]?.name || '';
                 
                 if (remaining === 0) {
                     info.innerHTML = '🎊 All Prizes Drawn! 🎊<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
+                } else {
+                    info.innerHTML = `Prize ${current} of ${this.prizes.length}<br><strong style="font-size: 0.9em; color: #d32f2f;">${prizeName}</strong>`;
                 }
             },
 
