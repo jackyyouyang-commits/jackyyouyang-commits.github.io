@@ -300,6 +300,34 @@
             width: 90vw;
         }
 
+        .result-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            font-size: 24px;
+            color: #007662;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .result-close:hover {
+            background: rgba(0, 118, 98, 0.1);
+            transform: scale(1.2);
+        }
+
+        .result-close:active {
+            transform: scale(0.95);
+        }
+
         .result.show {
             display: block;
             animation: popIn 0.5s ease-out;
@@ -621,6 +649,7 @@
 
                         <div class="modal-backdrop" id="modalBackdrop"></div>
                         <div class="result" id="result">
+                            <button class="result-close" id="closeResultBtn" onclick="app.closeResult()">✕</button>
                             <h2>🎉 Lucky Winner is! 🎉</h2>
                             <div class="result-content">
                                 <div class="result-label"></div>
@@ -1071,6 +1100,11 @@
                 document.getElementById('result').classList.remove('show');
                 document.getElementById('modalBackdrop').classList.remove('show');
                 this.startDraw();
+            },
+
+            closeResult() {
+                document.getElementById('result').classList.remove('show');
+                document.getElementById('modalBackdrop').classList.remove('show');
             },
 
             importExcel() {
