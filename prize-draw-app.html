@@ -6,29 +6,15 @@
     <title>Cathay Pacific Christmas Prize Draw</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <style>
-        @font-face {
-            font-family: 'Twemoji';
-            src: url('https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/twemoji.woff2') format('woff2');
-            unicode-range: U+1F300-1F9FF;
-        }
-    </style>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: inherit;
-        }
-        
-        html, body, button, input, select, textarea, div, span, h1, h2, h3, p, a {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Noto Color Emoji', 'Twemoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol' !important;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Noto Color Emoji', 'Twemoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+            font-family: Arial, sans-serif;
             background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 50%, #FFFFFF 100%);
             min-height: 100vh;
             display: flex;
@@ -171,6 +157,26 @@
 
         .content {
             padding: 40px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: #007662;
+            border-radius: 10px;
+        }
+
+        .content::-webkit-scrollbar-thumb:hover {
+            background: #005a4d;
         }
 
         .page {
@@ -227,7 +233,6 @@
             font-size: 1em;
             font-weight: 600;
             transition: all 0.3s;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Noto Color Emoji', 'Twemoji', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
         }
 
         button:hover {
@@ -318,6 +323,14 @@
             border-radius: 15px;
             border: 3px solid #007662;
             display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 400px;
+            z-index: 2000;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
         }
 
         .result.show {
@@ -328,111 +341,45 @@
         @keyframes slideIn {
             from {
                 opacity: 0;
-                transform: translateY(20px);
+                transform: translate(-50%, -50%) scale(0.9);
             }
             to {
                 opacity: 1;
-                transform: translateY(0);
+                transform: translate(-50%, -50%) scale(1);
             }
         }
 
-        #ribbonContainer {
+        .result-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            pointer-events: none;
-            z-index: 500;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 1999;
         }
 
-        .falling-ribbon {
+        .result-overlay.show {
+            display: block;
+        }
+
+        .result-close {
             position: absolute;
-            width: 15px;
-            height: 60px;
-            background: linear-gradient(135deg, #007662 0%, #00A085 100%);
-            top: -60px;
-            opacity: 0.8;
-            animation: fall linear forwards;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 1.8em;
+            cursor: pointer;
+            color: #007662;
+            padding: 0;
+            width: auto;
+            height: auto;
         }
 
-        .falling-ribbon.red {
-            background: linear-gradient(135deg, #E63946 0%, #FF6B6B 100%);
-        }
-
-        .falling-ribbon.gold {
-            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
-        }
-
-        .falling-ribbon.green {
-            background: linear-gradient(135deg, #007662 0%, #00A085 100%);
-        }
-
-        .falling-ribbon.silver {
-            background: linear-gradient(135deg, #C0C0C0 0%, #E8E8E8 100%);
-        }
-
-        .falling-ribbon.blue {
-            background: linear-gradient(135deg, #1E90FF 0%, #87CEEB 100%);
-        }
-
-        .falling-ribbon.purple {
-            background: linear-gradient(135deg, #9370DB 0%, #DDA0DD 100%);
-        }
-
-        @keyframes fall {
-            0% {
-                top: -60px;
-                opacity: 0.8;
-                transform: translateX(0) rotateZ(0deg);
-            }
-            50% {
-                opacity: 0.9;
-            }
-            100% {
-                top: 100vh;
-                opacity: 0;
-                transform: translateX(100px) rotateZ(360deg);
-            }
-        }
-
-        @keyframes fall-left {
-            0% {
-                top: -60px;
-                opacity: 0.8;
-                transform: translateX(0) rotateZ(0deg);
-            }
-            50% {
-                opacity: 0.9;
-            }
-            100% {
-                top: 100vh;
-                opacity: 0;
-                transform: translateX(-100px) rotateZ(-360deg);
-            }
-        }
-
-        @keyframes sparkle {
-            0%, 100% {
-                opacity: 0.2;
-                transform: scale(0.5);
-            }
-            50% {
-                opacity: 1;
-                transform: scale(1);
-            }
-        }
-
-        .sparkle {
-            position: absolute;
-            width: 4px;
-            height: 4px;
-            background: #FFD700;
-            border-radius: 50%;
-            pointer-events: none;
-            animation: sparkle 1s ease-in-out infinite;
-            box-shadow: 0 0 6px rgba(255, 215, 0, 0.8);
-        }
+        .result-close:hover {
+            transform: scale(1.2);
         }
 
         .result h2 {
@@ -488,23 +435,19 @@
             color: white;
             border: none;
             cursor: pointer;
-            font-size: 1.5em;
+            font-size: 1.8em;
             display: flex;
             align-items: center;
             justify-content: center;
             box-shadow: 0 5px 15px rgba(0, 118, 98, 0.3);
             transition: all 0.3s;
             z-index: 1000;
+            padding: 0;
         }
 
         .music-toggle:hover {
             transform: scale(1.1);
             background: #005a4d;
-        }
-
-        .music-toggle.playing::after {
-            content: '♪';
-            margin-left: 2px;
         }
 
         .settings-toggle {
@@ -518,13 +461,14 @@
             color: #666;
             border: none;
             cursor: pointer;
-            font-size: 1.3em;
+            font-size: 1.5em;
             display: flex;
             align-items: center;
             justify-content: center;
             box-shadow: 0 5px 15px rgba(0, 118, 98, 0.3);
             transition: all 0.3s;
             z-index: 999;
+            padding: 0;
         }
 
         .settings-toggle:hover {
@@ -535,20 +479,6 @@
         .settings-toggle.active {
             background: white;
             color: #007662;
-        }
-
-        .material-icons {
-            font-family: 'Material Icons';
-            font-weight: normal;
-            font-style: normal;
-            font-size: 1.5em;
-            display: inline-block;
-            line-height: 1;
-            text-transform: none;
-            letter-spacing: normal;
-            word-wrap: normal;
-            white-space: nowrap;
-            direction: ltr;
         }
 
         @media (max-width: 768px) {
@@ -575,692 +505,318 @@
     </style>
 </head>
 <body>
-    <!-- Music controlled via YouTube API -->
-    <div id="youtubePlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
-    <div id="drawMusicPlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
-
-    <div id="ribbonContainer"></div>
-
-    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music"><span class="material-icons">music_note</span></button>
-
-    <button class="settings-toggle" id="settingsToggle" title="Settings"><span class="material-icons">settings</span></button>
+    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">🎵</button>
+    <button class="settings-toggle" id="settingsToggle" title="Settings">⚙️</button>
 
     <div class="container">
         <div class="header">
-            <h1>Cathay Pacific Christmas Party 2026</h1>
+            <button class="music-toggle" id="musicToggle2" title="Toggle Christmas Music" style="position: static; margin-left: auto; margin-right: 0;">🎵</button>
+            <h1>🎄 Cathay Pacific Christmas Party 2026 🎄</h1>
+            <p>Prize Draw Extravaganza</p>
         </div>
 
         <div class="nav-tabs">
-            <button class="nav-btn active" data-page="draw">Prize Draw</button>
+            <button class="nav-btn active" data-page="draw">🎁 Prize Draw</button>
+            <button class="nav-btn" data-page="settings">⚙️ Settings</button>
         </div>
 
         <div class="content">
-            <!-- Main Draw Page -->
-            <div class="page active" id="draw">
+            <!-- Draw Page -->
+            <div class="page active" id="draw-page">
                 <div class="draw-container">
-                    <div class="draw-info" id="drawInfo">Prize 1 of ?</div>
+                    <div class="draw-info" id="drawInfo">Click the gift box to draw a prize</div>
                     
-                    <div id="emptyState" class="empty-state">
-                        <p>👉 Please configure participants and prizes in settings first! 👈</p>
-                    </div>
+                    <svg class="gift-box" id="giftBox" viewBox="0 0 200 200" onclick="app.draw()">
+                        <!-- Gift Box -->
+                        <rect x="40" y="60" width="120" height="100" fill="#E63946" stroke="#8B0000" stroke-width="2"/>
+                        <!-- Ribbon -->
+                        <rect x="95" y="50" width="10" height="120" fill="#FFD700"/>
+                        <circle cx="100" cy="110" r="8" fill="#FFD700"/>
+                        <!-- Bow -->
+                        <ellipse cx="85" cy="55" rx="12" ry="10" fill="#FFD700"/>
+                        <ellipse cx="115" cy="55" rx="12" ry="10" fill="#FFD700"/>
+                        <!-- Shine -->
+                        <ellipse cx="60" cy="75" rx="20" ry="15" fill="white" opacity="0.4"/>
+                    </svg>
 
-                    <div id="drawContent" style="display: none;">
-                        <div class="gift-box" id="giftBox">
-                            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-                                    <!-- Shadow -->
-                                    <ellipse cx="100" cy="175" rx="70" ry="15" fill="rgba(0,0,0,0.1)"/>
-                                
-                                    <!-- Box bottom -->
-                                    <rect x="30" y="85" width="140" height="85" fill="#C41E3A" stroke="#8B1538" stroke-width="2.5" rx="5"/>
-                                
-                                    <!-- Box sides depth -->
-                                    <polygon points="30,85 25,80 165,80 170,85" fill="#E63946" stroke="#8B1538" stroke-width="2.5"/>
-                                    <polygon points="170,85 165,80 165,165 170,170" fill="#A91D2D" stroke="#8B1538" stroke-width="2.5"/>
-                                
-                                    <!-- Box lid/top -->
-                                    <rect x="35" y="55" width="130" height="35" fill="#DC143C" stroke="#8B1538" stroke-width="2.5" rx="4"/>
-                                    <rect x="35" y="55" width="130" height="12" fill="#FF6B6B" opacity="0.6" rx="4"/>
-                                
-                                    <!-- Main ribbon - horizontal -->
-                                    <rect x="20" y="98" width="160" height="12" fill="#006B2F" rx="2"/>
-                                    <rect x="20" y="98" width="160" height="6" fill="#00A65E" opacity="0.7" rx="2"/>
-                                
-                                    <!-- Main ribbon - vertical -->
-                                    <rect x="94" y="50" width="12" height="125" fill="#006B2F" rx="2"/>
-                                    <rect x="94" y="50" width="6" height="125" fill="#00A65E" opacity="0.7" rx="2"/>
-                                
-                                    <!-- Bow base (back) -->
-                                    <circle cx="100" cy="52" r="14" fill="#005220" opacity="0.8"/>
-                                
-                                    <!-- Bow loops (left and right) -->
-                                    <ellipse cx="80" cy="52" rx="16" ry="13" fill="#006B2F" transform="rotate(-25 80 52)"/>
-                                    <ellipse cx="120" cy="52" rx="16" ry="13" fill="#006B2F" transform="rotate(25 120 52)"/>
-                                
-                                    <!-- Bow center knot -->
-                                    <circle cx="100" cy="52" r="12" fill="#00A65E"/>
-                                    <circle cx="100" cy="52" r="10" fill="#00D677" opacity="0.8"/>
-                                
-                                    <!-- Sparkles and shine -->
-                                    <circle cx="55" cy="100" r="4" fill="#FFD700" opacity="0.9"/>
-                                    <circle cx="145" cy="120" r="3" fill="#FFD700" opacity="0.8"/>
-                                    <circle cx="80" cy="145" r="2.5" fill="#FFD700" opacity="0.7"/>
-                                    <circle cx="120" cy="140" r="2" fill="#FFA500" opacity="0.6"/>
-                                
-                                    <!-- Extra shine on lid -->
-                                    <ellipse cx="80" cy="68" rx="20" ry="8" fill="white" opacity="0.4"/>
-                                    <ellipse cx="120" cy="62" rx="15" ry="6" fill="white" opacity="0.3"/>
-                            </svg>
+                    <div class="result-overlay" id="resultOverlay" onclick="app.closeResult()"></div>
+                    <div class="result" id="result">
+                        <button class="result-close" onclick="app.closeResult()">❌</button>
+                        <h2>🎉 Lucky Winner! 🎉</h2>
+                        <div class="result-content">
+                            <div class="result-label">Winner Name:</div>
+                            <div class="result-value" id="winnerName">-</div>
                         </div>
-
-                        <div class="result" id="result">
-                            <h2>🎉 Lucky Winner is! 🎉</h2>
-                            <div class="result-content">
-                                <div class="result-label"></div>
-                                <div class="result-value" id="prizeText"></div>
-                            </div>
-                            <div class="result-content">
-                                <div class="result-label"></div>
-                                <div class="result-value" id="winnerText"></div>
-                            </div>
-                            <div class="result-content">
-                                <div class="result-label"></div>
-                                <div class="result-value" id="companyText"></div>
-                            </div>
-                            <button class="next-btn" id="nextBtn" onclick="app.nextDraw()">Next Prize</button>
-                            <button class="next-btn" id="redrawBtn" onclick="app.redraw()" style="background: #ff9800; margin-left: 10px;">Re-draw This Prize</button>
-                        </div>
+                        <button class="next-btn" id="nextBtn" onclick="app.nextDraw()">Next Prize</button>
+                        <button class="next-btn" id="redrawBtn" onclick="app.redraw()" style="background: #ff9800; margin-left: 10px;">Re-draw This Prize</button>
                     </div>
                 </div>
             </div>
 
             <!-- Settings Page -->
-            <div class="page" id="settings">
+            <div class="page" id="settings-page">
                 <div class="settings-section">
-                    <h2>📤 Import from Excel</h2>
-                    <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Name and Company/Position</p>
-                    <div class="input-group">
-                        <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" style="flex: 1; padding: 12px; border: 2px dashed #007662; border-radius: 8px; cursor: pointer;">
-                        <button onclick="app.importExcel()">Import</button>
-                    </div>
+                    <h2>🎵 Music Settings</h2>
+                    <button onclick="app.toggleMusic()">🔊 Toggle Music</button>
                 </div>
 
                 <div class="settings-section">
-                    <h2>Add Participants Manually</h2>
-                    <div class="input-group">
-                        <input type="text" id="participantName" placeholder="Enter name (e.g., Owen)">
-                        <input type="text" id="participantCompany" placeholder="Enter company/position (e.g., PrimeFlight)">
-                        <button onclick="app.addParticipant()">Add Participant</button>
-                    </div>
-                    <div id="participantsList"></div>
+                    <h2>🎁 Prize Management</h2>
+                    <button onclick="app.importPrizesExcel()">📥 Import Prizes from Excel</button>
+                    <button onclick="app.addPrize()">➕ Add Prize</button>
+                    <div id="prizeList"></div>
                 </div>
 
                 <div class="settings-section">
-                    <h2>📤 Import Prizes from Excel</h2>
-                    <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Prize Name and Restriction (optional)</p>
+                    <h2>👥 Participant Management</h2>
                     <div class="input-group">
-                        <input type="file" id="prizesExcelUpload" accept=".xlsx,.xls,.csv" style="flex: 1; padding: 12px; border: 2px dashed #007662; border-radius: 8px; cursor: pointer;">
-                        <button onclick="app.importPrizesExcel()">Import Prizes</button>
+                        <input type="text" id="participantInput" placeholder="Enter participant name">
+                        <button onclick="app.addParticipant()">➕ Add</button>
                     </div>
+                    <div id="participantList"></div>
                 </div>
-
-                <div class="settings-section">
-                    <h2>Add Prizes Manually</h2>
-                    <div class="input-group">
-                        <input type="text" id="prizeName" placeholder="Enter prize name (e.g., Prize 1)">
-                        <input type="text" id="prizeRestriction" placeholder="Enter company restriction (e.g., PrimeFlight Only, or leave blank for all)">
-                        <button onclick="app.addPrize()">Add Prize</button>
-                    </div>
-                    <div id="prizesList"></div>
-                </div>
-
-                <button onclick="app.saveSettings()" style="width: 100%; margin-top: 30px; padding: 15px; font-size: 1.1em;">
-                    💾 Save & Start
-                </button>
             </div>
         </div>
     </div>
 
+    <div id="ribbonContainer"></div>
+
     <script>
         const app = {
-            participants: [],
             prizes: [],
-            drawnPrizes: [],
-            currentDrawIndex: 0,
+            participants: [],
+            currentPrizeIndex: 0,
             isDrawing: false,
-            youtubePlayer: null,
-            drawMusicPlayer: null,
             musicPlaying: false,
+            youtubePlayer: null,
 
             init() {
-                this.loadSettings();
+                this.loadData();
                 this.setupEventListeners();
+                this.render();
                 this.setupMusicToggle();
-                this.updateUI();
-            },
-
-            setupMusicToggle() {
-                const toggle = document.getElementById('musicToggle');
-                
-                toggle.addEventListener('click', () => {
-                    if (!this.youtubePlayer) {
-                        this.initializeYouTubePlayer();
-                    } else if (this.musicPlaying) {
-                        this.youtubePlayer.pauseVideo();
-                        this.musicPlaying = false;
-                        toggle.classList.remove('playing');
-                    } else {
-                        this.youtubePlayer.playVideo();
-                        this.musicPlaying = true;
-                        toggle.classList.add('playing');
-                    }
-                });
-            },
-
-            initializeYouTubePlayer() {
-                this.youtubePlayer = new YT.Player('youtubePlayer', {
-                    height: '0',
-                    width: '0',
-                    videoId: 'KStq-LNmar0', // Upbeat Christmas Playlist
-                    events: {
-                        'onReady': (event) => {
-                            event.target.playVideo();
-                            this.musicPlaying = true;
-                            document.getElementById('musicToggle').classList.add('playing');
-                        },
-                        'onStateChange': (event) => {
-                            // Loop the playlist
-                            if (event.data === YT.PlayerState.ENDED) {
-                                event.target.playVideo();
-                            }
-                        }
-                    }
-                });
-            },
-
-            initializeDrawMusicPlayer() {
-                this.drawMusicPlayer = new YT.Player('drawMusicPlayer', {
-                    height: '0',
-                    width: '0',
-                    videoId: 'keWi-cGXrl0', // Drumroll
-                    events: {
-                        'onReady': (event) => {
-                            event.target.playVideo();
-                        }
-                    }
-                });
+                this.setupSnowflakes();
             },
 
             setupEventListeners() {
                 document.querySelectorAll('.nav-btn').forEach(btn => {
                     btn.addEventListener('click', (e) => {
-                        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
                         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                        
+                        const page = e.target.dataset.page;
+                        document.getElementById(`${page}-page`).classList.add('active');
                         e.target.classList.add('active');
-                        const pageName = e.target.dataset.page;
-                        document.getElementById(pageName).classList.add('active');
                     });
                 });
 
                 document.getElementById('settingsToggle').addEventListener('click', () => {
-                    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
                     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                    document.getElementById('settings-page').classList.add('active');
+                    document.querySelectorAll('.nav-btn')[1].classList.add('active');
                     document.getElementById('settingsToggle').classList.add('active');
-                    document.getElementById('settings').classList.add('active');
-                });
-
-                document.getElementById('giftBox').addEventListener('click', () => this.startDraw());
-                
-                document.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') {
-                        const activeInput = document.activeElement;
-                        if (activeInput.id === 'participantName' || activeInput.id === 'participantCompany') {
-                            this.addParticipant();
-                        } else if (activeInput.id === 'prizeName' || activeInput.id === 'prizeRestriction') {
-                            this.addPrize();
-                        }
-                    }
                 });
             },
 
-            addParticipant() {
-                const name = document.getElementById('participantName').value.trim();
-                const company = document.getElementById('participantCompany').value.trim();
-                
-                if (!name || !company) {
-                    alert('Please fill in both fields');
-                    return;
+            setupMusicToggle() {
+                const toggle = document.getElementById('musicToggle');
+                toggle.addEventListener('click', () => this.toggleMusic());
+            },
+
+            toggleMusic() {
+                this.musicPlaying = !this.musicPlaying;
+                const toggle = document.getElementById('musicToggle');
+                if (this.musicPlaying) {
+                    toggle.classList.add('playing');
+                    this.playMusic();
+                } else {
+                    toggle.classList.remove('playing');
+                    this.stopMusic();
                 }
+            },
+
+            playMusic() {
+                if (window.YT && window.YT.Player) {
+                    if (!this.youtubePlayer) {
+                        this.youtubePlayer = new YT.Player('dummy', {
+                            height: '0',
+                            width: '0',
+                            videoId: 'kPa7bsKwL-c',
+                            events: {
+                                'onReady': () => this.youtubePlayer.playVideo()
+                            }
+                        });
+                    } else {
+                        this.youtubePlayer.playVideo();
+                    }
+                }
+            },
+
+            stopMusic() {
+                if (this.youtubePlayer) {
+                    this.youtubePlayer.stopVideo();
+                }
+            },
+
+            setupSnowflakes() {
+                const snowflakeEmojis = ['❄️', '☃️', '⛄'];
+                for (let i = 0; i < 20; i++) {
+                    const snowflake = document.createElement('div');
+                    snowflake.className = 'snowflake';
+                    snowflake.textContent = snowflakeEmojis[Math.floor(Math.random() * snowflakeEmojis.length)];
+                    snowflake.style.left = Math.random() * 100 + '%';
+                    snowflake.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                    snowflake.style.animationDelay = Math.random() * 2 + 's';
+                    document.body.appendChild(snowflake);
+                }
+            },
+
+            draw() {
+                if (this.isDrawing || this.prizes.length === 0 || this.participants.length === 0) return;
                 
-                this.participants.push({ name, company });
-                document.getElementById('participantName').value = '';
-                document.getElementById('participantCompany').value = '';
-                this.updateParticipantsList();
+                this.isDrawing = true;
+                document.getElementById('giftBox').classList.add('drawing');
+                
+                setTimeout(() => {
+                    const randomWinner = this.participants[Math.floor(Math.random() * this.participants.length)];
+                    const currentPrize = this.prizes[this.currentPrizeIndex];
+                    
+                    document.getElementById('winnerName').textContent = randomWinner;
+                    document.getElementById('drawInfo').textContent = `Prize: 🎁 ${currentPrize}`;
+                    
+                    document.getElementById('resultOverlay').classList.add('show');
+                    document.getElementById('result').classList.add('show');
+                    
+                    this.celebrateWinner();
+                    
+                    document.getElementById('giftBox').classList.remove('drawing');
+                    this.isDrawing = false;
+                }, 1000);
+            },
+
+            redraw() {
+                this.isDrawing = false;
+                this.draw();
+            },
+
+            nextDraw() {
+                this.closeResult();
+                this.currentPrizeIndex++;
+                if (this.currentPrizeIndex >= this.prizes.length) {
+                    this.currentPrizeIndex = 0;
+                }
+            },
+
+            closeResult() {
+                document.getElementById('resultOverlay').classList.remove('show');
+                document.getElementById('result').classList.remove('show');
+            },
+
+            celebrateWinner() {
+                const ribbonContainer = document.getElementById('ribbonContainer');
+                for (let i = 0; i < 10; i++) {
+                    const ribbon = document.createElement('div');
+                    ribbon.style.position = 'absolute';
+                    ribbon.style.width = '15px';
+                    ribbon.style.height = '60px';
+                    ribbon.style.background = ['#E63946', '#FFD700', '#007662', '#1E90FF'][Math.floor(Math.random() * 4)];
+                    ribbon.style.left = Math.random() * window.innerWidth + 'px';
+                    ribbon.style.top = '-60px';
+                    ribbon.style.animation = `fall ${Math.random() * 2 + 2}s linear forwards`;
+                    ribbonContainer.appendChild(ribbon);
+                    
+                    setTimeout(() => ribbon.remove(), 3000);
+                }
             },
 
             addPrize() {
-                const name = document.getElementById('prizeName').value.trim();
-                const restriction = document.getElementById('prizeRestriction').value.trim();
-                
-                if (!name) {
-                    alert('Please enter a prize name');
-                    return;
+                const name = prompt('Enter prize name:');
+                if (name) {
+                    this.prizes.push(name);
+                    this.saveData();
+                    this.render();
                 }
-                
-                this.prizes.push({ name, restriction });
-                document.getElementById('prizeName').value = '';
-                document.getElementById('prizeRestriction').value = '';
-                this.updatePrizesList();
-            },
-
-            updateParticipantsList() {
-                const list = document.getElementById('participantsList');
-                list.innerHTML = this.participants.map((p, i) => `
-                    <div class="participant-item">
-                        <span><strong>${p.name}</strong> - ${p.company}</span>
-                        <button class="delete-btn" onclick="app.removeParticipant(${i})">Delete</button>
-                    </div>
-                `).join('');
-            },
-
-            updatePrizesList() {
-                const list = document.getElementById('prizesList');
-                list.innerHTML = this.prizes.map((p, i) => `
-                    <div class="prize-item">
-                        <span><strong>${p.name}</strong> ${p.restriction ? `- ${p.restriction}` : '- All eligible'}</span>
-                        <button class="delete-btn" onclick="app.removePrize(${i})">Delete</button>
-                    </div>
-                `).join('');
-            },
-
-            removeParticipant(index) {
-                this.participants.splice(index, 1);
-                this.updateParticipantsList();
             },
 
             removePrize(index) {
                 this.prizes.splice(index, 1);
-                this.updatePrizesList();
+                this.saveData();
+                this.render();
             },
 
-            saveSettings() {
-                if (this.participants.length === 0) {
-                    alert('Please add at least one participant');
-                    return;
-                }
-                if (this.prizes.length === 0) {
-                    alert('Please add at least one prize');
-                    return;
-                }
-                
-                localStorage.setItem('prizeDrawSettings', JSON.stringify({
-                    participants: this.participants,
-                    prizes: this.prizes
-                }));
-                
-                this.drawnPrizes = [];
-                this.currentDrawIndex = 0;
-                this.updateUI();
-                
-                // Switch to draw page
-                document.querySelectorAll('.nav-btn')[0].click();
-            },
-
-            loadSettings() {
-                const saved = localStorage.getItem('prizeDrawSettings');
-                if (saved) {
-                    const data = JSON.parse(saved);
-                    this.participants = data.participants;
-                    this.prizes = data.prizes;
-                    this.updateParticipantsList();
-                    this.updatePrizesList();
+            addParticipant() {
+                const input = document.getElementById('participantInput');
+                if (input.value.trim()) {
+                    this.participants.push(input.value.trim());
+                    input.value = '';
+                    this.saveData();
+                    this.render();
                 }
             },
 
-            updateUI() {
-                const hasData = this.participants.length > 0 && this.prizes.length > 0;
-                const drawContent = document.getElementById('drawContent');
-                const emptyState = document.getElementById('emptyState');
-                
-                if (hasData) {
-                    drawContent.style.display = 'block';
-                    emptyState.style.display = 'none';
-                    this.updateDrawInfo();
-                } else {
-                    drawContent.style.display = 'none';
-                    emptyState.style.display = 'block';
-                }
-            },
-
-            updateDrawInfo() {
-                const info = document.getElementById('drawInfo');
-                const remaining = this.prizes.length - this.drawnPrizes.length;
-                const current = this.drawnPrizes.length + 1;
-                info.textContent = `Prize ${current} of ${this.prizes.length}`;
-                
-                if (remaining === 0) {
-                    info.innerHTML = '🎊 All Prizes Drawn! 🎊<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
-                }
-            },
-
-            startDraw() {
-                if (this.isDrawing || this.drawnPrizes.length >= this.prizes.length) return;
-                
-                this.isDrawing = true;
-                document.getElementById('giftBox').classList.add('drawing');
-                document.getElementById('result').classList.remove('show');
-                
-                // Initialize and play drumroll during draw
-                if (!this.drawMusicPlayer) {
-                    if (typeof YT === 'undefined' || !YT.Player) {
-                        console.log('YouTube API not ready yet, retrying...');
-                        setTimeout(() => this.startDraw(), 500);
-                        return;
-                    }
-                    
-                    this.drawMusicPlayer = new YT.Player('drawMusicPlayer', {
-                        height: '0',
-                        width: '0',
-                        videoId: 'keWi-cGXrl0', // Drumroll
-                        events: {
-                            'onReady': (event) => {
-                                try {
-                                    event.target.playVideo();
-                                    console.log('Drumroll playing');
-                                } catch (e) {
-                                    console.log('Could not play drumroll:', e);
-                                }
-                            }
-                        }
-                    });
-                } else {
-                    try {
-                        this.drawMusicPlayer.playVideo();
-                        console.log('Drumroll playing');
-                    } catch (e) {
-                        console.log('Could not play drumroll:', e);
-                    }
-                }
-                
-                // 10 second animation
-                const duration = 10000;
-                const startTime = Date.now();
-                
-                const animate = () => {
-                    const elapsed = Date.now() - startTime;
-                    if (elapsed < duration) {
-                        requestAnimationFrame(animate);
-                    } else {
-                        this.completeDraw();
-                    }
-                };
-                
-                animate();
-            },
-
-            completeDraw() {
-                // Stop the drumroll
-                if (this.drawMusicPlayer) {
-                    this.drawMusicPlayer.pauseVideo();
-                    this.drawMusicPlayer.seekTo(0);
-                }
-                
-                document.getElementById('giftBox').classList.remove('drawing');
-                
-                const prize = this.prizes[this.drawnPrizes.length];
-                const eligible = this.getEligibleParticipants(prize.restriction);
-                
-                if (eligible.length === 0) {
-                    alert('No eligible participants for this prize!');
-                    this.isDrawing = false;
-                    return;
-                }
-                
-                const winner = eligible[Math.floor(Math.random() * eligible.length)];
-                
-                this.drawnPrizes.push({ prize, winner });
-                
-                document.getElementById('prizeText').textContent = prize.name;
-                document.getElementById('winnerText').textContent = winner.name;
-                document.getElementById('companyText').textContent = winner.company;
-                
-                document.getElementById('result').classList.add('show');
-                
-                // Create falling ribbons effect
-                this.createFallingRibbons();
-                
-                this.isDrawing = false;
-                this.updateDrawInfo();
-            },
-
-            createFallingRibbons() {
-                const container = document.getElementById('ribbonContainer');
-                const ribbonCount = 20;
-                const colors = ['red', 'gold', 'green', 'silver', 'blue', 'purple'];
-                
-                for (let i = 0; i < ribbonCount; i++) {
-                    const ribbon = document.createElement('div');
-                    ribbon.className = 'falling-ribbon';
-                    
-                    // Random color
-                    const randomColor = colors[Math.floor(Math.random() * colors.length)];
-                    ribbon.classList.add(randomColor);
-                    
-                    // Random horizontal position
-                    const leftPos = Math.random() * window.innerWidth;
-                    ribbon.style.left = leftPos + 'px';
-                    
-                    // Random animation duration (3-5 seconds)
-                    const duration = 3 + Math.random() * 2;
-                    ribbon.style.animationDuration = duration + 's';
-                    
-                    // Random rotation direction
-                    if (Math.random() > 0.5) {
-                        ribbon.style.animationName = 'fall-left';
-                    }
-                    
-                    // Add sparkles to the ribbon
-                    for (let s = 0; s < 3; s++) {
-                        const sparkle = document.createElement('div');
-                        sparkle.className = 'sparkle';
-                        sparkle.style.left = Math.random() * 15 + 'px';
-                        sparkle.style.top = Math.random() * 60 + 'px';
-                        sparkle.style.animationDelay = Math.random() * 0.5 + 's';
-                        ribbon.appendChild(sparkle);
-                    }
-                    
-                    container.appendChild(ribbon);
-                    
-                    // Remove ribbon after animation completes
-                    setTimeout(() => ribbon.remove(), duration * 1000);
-                }
-            },
-
-            getEligibleParticipants(restriction) {
-                if (!restriction) {
-                    return this.participants;
-                }
-                
-                const alreadyWon = this.drawnPrizes.map(d => d.winner.name);
-                return this.participants.filter(p => {
-                    if (alreadyWon.includes(p.name)) return false;
-                    return p.company.toLowerCase().includes(restriction.toLowerCase()) || 
-                           restriction.toLowerCase().includes(p.company.toLowerCase());
-                });
-            },
-
-            nextDraw() {
-                if (this.drawnPrizes.length < this.prizes.length) {
-                    document.getElementById('result').classList.remove('show');
-                    this.updateDrawInfo();
-                } else {
-                    alert('All prizes have been drawn!');
-                }
-            },
-
-            redraw() {
-                // Re-draw the same prize without marking previous winner
-                this.isDrawing = false;
-                document.getElementById('result').classList.remove('show');
-                this.startDraw();
-            },
-
-            importExcel() {
-                const fileInput = document.getElementById('excelUpload');
-                const file = fileInput.files[0];
-                
-                if (!file) {
-                    alert('Please select a file');
-                    return;
-                }
-
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    try {
-                        const data = e.target.result;
-                        const workbook = XLSX.read(data, { type: 'binary' });
-                        const sheetName = workbook.SheetNames[0];
-                        const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = XLSX.utils.sheet_to_json(worksheet);
-
-                        this.participants = [];
-
-                        jsonData.forEach(row => {
-                            // Try common column name variations
-                            const name = row['Name'] || row['name'] || row['NAME'] || 
-                                        Object.values(row)[0];
-                            const company = row['Company/Position'] || row['company/position'] || 
-                                          row['Position'] || row['position'] || row['Company'] || row['company'] ||
-                                          Object.values(row)[1];
-
-                            if (name && company) {
-                                this.participants.push({
-                                    name: String(name).trim(),
-                                    company: String(company).trim()
-                                });
-                            }
-                        });
-
-                        if (this.participants.length === 0) {
-                            alert('No valid participants found. Make sure your Excel has "Name" and "Company/Position" columns.');
-                            return;
-                        }
-
-                        this.updateParticipantsList();
-                        fileInput.value = '';
-                        alert(`✅ Imported ${this.participants.length} participants!`);
-                    } catch (error) {
-                        alert('Error reading file: ' + error.message);
-                        console.error(error);
-                    }
-                };
-
-                reader.readAsBinaryString(file);
+            removeParticipant(index) {
+                this.participants.splice(index, 1);
+                this.saveData();
+                this.render();
             },
 
             importPrizesExcel() {
-                const fileInput = document.getElementById('prizesExcelUpload');
-                const file = fileInput.files[0];
-                
-                if (!file) {
-                    alert('Please select a file');
-                    return;
-                }
-
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    try {
-                        const data = e.target.result;
-                        const workbook = XLSX.read(data, { type: 'binary' });
-                        const sheetName = workbook.SheetNames[0];
-                        const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = XLSX.utils.sheet_to_json(worksheet);
-
-                        this.prizes = [];
-
-                        jsonData.forEach(row => {
-                            // Try common column name variations for prize name
-                            const prizeName = row['Prize'] || row['prize'] || row['Prize Name'] || 
-                                             row['prize name'] || row['Name'] || row['name'] ||
-                                             Object.values(row)[0];
-                            
-                            // Try common column name variations for restriction
-                            const restriction = row['Restriction'] || row['restriction'] || 
-                                               row['Company Restriction'] || row['company restriction'] ||
-                                               row['Eligible'] || row['eligible'] ||
-                                               row['Eligibility'] || row['eligibility'] ||
-                                               Object.values(row)[1] || '';
-
-                            if (prizeName) {
-                                this.prizes.push({
-                                    name: String(prizeName).trim(),
-                                    restriction: String(restriction).trim()
-                                });
-                            }
-                        });
-
-                        if (this.prizes.length === 0) {
-                            alert('No valid prizes found. Make sure your Excel has at least a "Prize" column.');
-                            return;
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.xlsx,.xls,.csv';
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const workbook = XLSX.read(event.target.result, {type: 'binary'});
+                            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                            const data = XLSX.utils.sheet_to_json(sheet);
+                            this.prizes = data.map(row => Object.values(row)[0] || '').filter(x => x);
+                            this.saveData();
+                            this.render();
+                            alert('Prizes imported successfully!');
+                        } catch (err) {
+                            alert('Error importing file: ' + err.message);
                         }
-
-                        this.updatePrizesList();
-                        fileInput.value = '';
-                        alert(`✅ Imported ${this.prizes.length} prizes!`);
-                    } catch (error) {
-                        alert('Error reading file: ' + error.message);
-                        console.error(error);
-                    }
+                    };
+                    reader.readAsBinaryString(file);
                 };
+                input.click();
+            },
 
-                reader.readAsBinaryString(file);
+            render() {
+                // Update prize list
+                const prizeList = document.getElementById('prizeList');
+                prizeList.innerHTML = this.prizes.map((prize, i) => 
+                    `<div class="prize-item"><span>🎁 ${prize}</span><button class="delete-btn" onclick="app.removePrize(${i})">❌ Delete</button></div>`
+                ).join('');
+
+                // Update participant list
+                const participantList = document.getElementById('participantList');
+                participantList.innerHTML = this.participants.map((p, i) => 
+                    `<div class="participant-item"><span>👤 ${p}</span><button class="delete-btn" onclick="app.removeParticipant(${i})">❌ Delete</button></div>`
+                ).join('');
+
+                // Update draw info
+                if (this.prizes.length > 0) {
+                    document.getElementById('drawInfo').textContent = `Prize ${this.currentPrizeIndex + 1}: 🎁 ${this.prizes[this.currentPrizeIndex]}`;
+                }
+            },
+
+            saveData() {
+                localStorage.setItem('prizes', JSON.stringify(this.prizes));
+                localStorage.setItem('participants', JSON.stringify(this.participants));
+            },
+
+            loadData() {
+                this.prizes = JSON.parse(localStorage.getItem('prizes') || '[]');
+                this.participants = JSON.parse(localStorage.getItem('participants') || '[]');
             }
         };
 
-        // YouTube API Ready Callback
-        window.onYouTubeIframeAPIReady = function() {
-            console.log('YouTube IFrame API is ready');
-        };
-
-        // Create falling snowflakes
-        function createSnowflakes() {
-            const snowflakeCount = 80;
-            const snowflakes = ['❄', '❅', '❆', '❅', '❄', '❆'];
-            
-            for (let i = 0; i < snowflakeCount; i++) {
-                const snowflake = document.createElement('div');
-                snowflake.className = 'snowflake';
-                snowflake.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
-                snowflake.style.color = '#FFFFFF';
-                snowflake.style.textShadow = '0 0 5px rgba(255,255,255,0.8)';
-                snowflake.style.fontSize = (1 + Math.random() * 1.5) + 'em';
-                snowflake.style.fontWeight = 'bold';
-                
-                const leftPos = Math.random() * window.innerWidth;
-                snowflake.style.left = leftPos + 'px';
-                
-                const duration = 10 + Math.random() * 8;
-                snowflake.style.animationDuration = duration + 's';
-                
-                const delay = Math.random() * 3;
-                snowflake.style.animationDelay = delay + 's';
-                
-                // Random horizontal movement
-                const tx = (Math.random() - 0.5) * 150;
-                snowflake.style.setProperty('--tx', tx + 'px');
-                
-                document.body.appendChild(snowflake);
-                
-                // Regenerate snowflake
-                setTimeout(() => {
-                    snowflake.remove();
-                    createSnowflakes();
-                }, duration * 1000 + delay * 1000);
-            }
-        }
-
-        // Initialize app
-        app.init();
-        createSnowflakes();
+        document.addEventListener('DOMContentLoaded', () => app.init());
     </script>
 </body>
 </html>
