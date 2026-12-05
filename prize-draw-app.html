@@ -55,15 +55,15 @@
         @keyframes snowfall {
             0% {
                 top: -10px;
-                opacity: 1;
+                opacity: 0.6;
                 transform: translateX(0) rotateZ(0deg);
             }
-            90% {
-                opacity: 1;
+            50% {
+                opacity: 0.8;
             }
             100% {
                 top: 100vh;
-                opacity: 0.3;
+                opacity: 0.2;
                 transform: translateX(var(--tx, 0px)) rotateZ(360deg);
             }
         }
@@ -1194,7 +1194,7 @@
 
         // Create falling snowflakes
         function createSnowflakes() {
-            const snowflakeCount = 80;
+            const snowflakeCount = 20;
             const snowflakes = ['❄', '❅', '❆', '❅', '❄', '❆'];
             
             for (let i = 0; i < snowflakeCount; i++) {
@@ -1203,20 +1203,20 @@
                 snowflake.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
                 snowflake.style.color = '#FFFFFF';
                 snowflake.style.textShadow = '0 0 5px rgba(255,255,255,0.8)';
-                snowflake.style.fontSize = (1 + Math.random() * 1.5) + 'em';
+                snowflake.style.fontSize = (0.8 + Math.random() * 1) + 'em';
                 snowflake.style.fontWeight = 'bold';
                 
                 const leftPos = Math.random() * window.innerWidth;
                 snowflake.style.left = leftPos + 'px';
                 
-                const duration = 10 + Math.random() * 8;
+                const duration = 15 + Math.random() * 10;
                 snowflake.style.animationDuration = duration + 's';
                 
-                const delay = Math.random() * 3;
+                const delay = Math.random() * 5;
                 snowflake.style.animationDelay = delay + 's';
                 
-                // Random horizontal movement
-                const tx = (Math.random() - 0.5) * 150;
+                // Random horizontal movement - more subtle
+                const tx = (Math.random() - 0.5) * 100;
                 snowflake.style.setProperty('--tx', tx + 'px');
                 
                 document.body.appendChild(snowflake);
