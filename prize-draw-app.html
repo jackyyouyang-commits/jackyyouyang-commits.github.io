@@ -45,7 +45,6 @@
         .container {
             width: 100%;
             max-width: 1000px;
-            max-height: 90vh;
             background: white;
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 118, 98, 0.3);
@@ -59,6 +58,9 @@
             color: white;
             padding: 30px;
             text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 11;
         }
 
         .header h1 {
@@ -123,9 +125,9 @@
         .content {
             padding: 40px;
             background: white;
-            overflow-y: scroll !important;
-            max-height: calc(90vh - 100px) !important;
-            height: calc(90vh - 100px) !important;
+            overflow-y: visible;
+            max-height: none;
+            height: auto;
         }
 
         .page {
