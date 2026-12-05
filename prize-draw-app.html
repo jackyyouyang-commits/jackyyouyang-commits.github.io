@@ -648,9 +648,14 @@
                     <div id="prizesList"></div>
                 </div>
 
-                <button onclick="app.saveSettings()" style="width: 100%; margin-top: 30px; padding: 15px; font-size: 1.1em;">
-                    💾 Save & Start
-                </button>
+                <div style="display: flex; gap: 10px; margin-top: 30px;">
+                    <button onclick="app.saveSettings()" style="flex: 1; padding: 15px; font-size: 1.1em; background: #007662; color: white; border: none; border-radius: 8px; cursor: pointer;">
+                        💾 Save & Start
+                    </button>
+                    <button onclick="app.clearAll()" style="flex: 1; padding: 15px; font-size: 1.1em; background: #d32f2f; color: white; border: none; border-radius: 8px; cursor: pointer;" title="Clear all participants and prizes">
+                        🗑️ Clear All
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -918,6 +923,28 @@
                     this.prizes = data.prizes;
                     this.updateParticipantsList();
                     this.updatePrizesList();
+                }
+            },
+
+            clearAll() {
+                if (confirm('⚠️ Are you sure you want to clear ALL participants and prizes? This cannot be undone.')) {
+                    this.participants = [];
+                    this.prizes = [];
+                    this.drawnPrizes = [];
+                    this.currentDrawIndex = 0;
+                    
+                    document.getElementById('participantName').value = '';
+                    document.getElementById('participantCompany').value = '';
+                    document.getElementById('prizeName').value = '';
+                    document.getElementById('prizeRestriction').value = '';
+                    
+                    this.updateParticipantsList();
+                    this.updatePrizesList();
+                    this.updateUI();
+                    
+                    localStorage.removeItem('prizeDrawSettings');
+                    
+                    alert('✅ All participants and prizes have been cleared!');
                 }
             },
 
