@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cathay Pacific Christmas Prize Draw</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js" defer></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <style>
         * {
@@ -657,22 +657,25 @@
     </div>
 
     <script>
-        // Helper function to wait for XLSX library to load
-        function waitForXLSX(timeout = 5000) {
-            return new Promise((resolve, reject) => {
-                const startTime = Date.now();
-                const checkXLSX = () => {
-                    if (typeof window.XLSX !== 'undefined') {
-                        resolve(window.XLSX);
-                    } else if (Date.now() - startTime > timeout) {
-                        reject(new Error('XLSX library failed to load'));
-                    } else {
-                        setTimeout(checkXLSX, 100);
-                    }
-                };
-                checkXLSX();
-            });
-        }
+        // Ensure XLSX is available, with fallback to alternative CDN
+        window.ensureXLSX = function(callback, retries = 10) {
+            if (typeof window.XLSX !== 'undefined') {
+                callback(true);
+                return;
+            }
+            
+            if (retries <= 0) {
+                // Load from alternative CDN if primary failed
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';
+                script.onload = () => callback(true);
+                script.onerror = () => callback(false);
+                document.head.appendChild(script);
+                return;
+            }
+            
+            setTimeout(() => window.ensureXLSX(callback, retries - 1), 500);
+        };
 
         const app = {
             participants: [],
@@ -1076,7 +1079,7 @@
                 this.startDraw();
             },
 
-            async importExcel() {
+            importExcel() {
                 const fileInput = document.getElementById('excelUpload');
                 
                 // If no file is selected, trigger the file chooser
@@ -1086,50 +1089,50 @@
                 }
                 
                 const file = fileInput.files[0];
+                const self = this;
 
-                try {
-                    // Wait for XLSX library to load
-                    await waitForXLSX();
-                } catch (error) {
-                    alert('XLSX library is not loaded. Please refresh the page and try again.');
-                    return;
-                }
+                // Ensure XLSX library is available
+                window.ensureXLSX((success) => {
+                    if (!success || typeof window.XLSX === 'undefined') {
+                        alert('XLSX library is not loaded. Please refresh the page and try again.');
+                        return;
+                    }
 
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    try {
-                        const data = e.target.result;
-                        const workbook = window.XLSX.read(data, { type: 'binary' });
-                        const sheetName = workbook.SheetNames[0];
-                        const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const data = e.target.result;
+                            const workbook = window.XLSX.read(data, { type: 'binary' });
+                            const sheetName = workbook.SheetNames[0];
+                            const worksheet = workbook.Sheets[sheetName];
+                            const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
 
-                        this.participants = [];
+                            self.participants = [];
 
-                        jsonData.forEach(row => {
-                            // Try common column name variations
-                            const name = row['Name'] || row['name'] || row['NAME'] || 
-                                        Object.values(row)[0];
+                            jsonData.forEach(row => {
+                                // Try common column name variations
+                                const name = row['Name'] || row['name'] || row['NAME'] || 
+                                            Object.values(row)[0];
                             const company = row['Company/Position'] || row['company/position'] || 
                                           row['Position'] || row['position'] || row['Company'] || row['company'] ||
                                           Object.values(row)[1];
 
                             if (name && company) {
-                                this.participants.push({
+                                self.participants.push({
                                     name: String(name).trim(),
                                     company: String(company).trim()
                                 });
                             }
                         });
 
-                        if (this.participants.length === 0) {
+                        if (self.participants.length === 0) {
                             alert('No valid participants found. Make sure your Excel has "Name" and "Company/Position" columns.');
                             return;
                         }
 
-                        this.updateParticipantsList();
+                        self.updateParticipantsList();
                         fileInput.value = '';
-                        alert(`✅ Imported ${this.participants.length} participants!`);
+                        alert(`✅ Imported ${self.participants.length} participants!`);
                     } catch (error) {
                         alert('Error reading file: ' + error.message);
                         console.error(error);
@@ -1137,9 +1140,10 @@
                 };
 
                 reader.readAsBinaryString(file);
+                });
             },
 
-            async importPrizesExcel() {
+            importPrizesExcel() {
                 const fileInput = document.getElementById('prizesExcelUpload');
                 
                 // If no file is selected, trigger the file chooser
@@ -1149,62 +1153,63 @@
                 }
                 
                 const file = fileInput.files[0];
+                const self = this;
 
-                try {
-                    // Wait for XLSX library to load
-                    await waitForXLSX();
-                } catch (error) {
-                    alert('XLSX library is not loaded. Please refresh the page and try again.');
-                    return;
-                }
-
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    try {
-                        const data = e.target.result;
-                        const workbook = window.XLSX.read(data, { type: 'binary' });
-                        const sheetName = workbook.SheetNames[0];
-                        const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
-
-                        this.prizes = [];
-
-                        jsonData.forEach(row => {
-                            // Try common column name variations for prize name
-                            const prizeName = row['Prize'] || row['prize'] || row['Prize Name'] || 
-                                             row['prize name'] || row['Name'] || row['name'] ||
-                                             Object.values(row)[0];
-                            
-                            // Try common column name variations for restriction
-                            const restriction = row['Restriction'] || row['restriction'] || 
-                                               row['Company Restriction'] || row['company restriction'] ||
-                                               row['Eligible'] || row['eligible'] ||
-                                               row['Eligibility'] || row['eligibility'] ||
-                                               Object.values(row)[1] || '';
-
-                            if (prizeName) {
-                                this.prizes.push({
-                                    name: String(prizeName).trim(),
-                                    restriction: String(restriction).trim()
-                                });
-                            }
-                        });
-
-                        if (this.prizes.length === 0) {
-                            alert('No valid prizes found. Make sure your Excel has at least a "Prize" column.');
-                            return;
-                        }
-
-                        this.updatePrizesList();
-                        fileInput.value = '';
-                        alert(`✅ Imported ${this.prizes.length} prizes!`);
-                    } catch (error) {
-                        alert('Error reading file: ' + error.message);
-                        console.error(error);
+                // Ensure XLSX library is available
+                window.ensureXLSX((success) => {
+                    if (!success || typeof window.XLSX === 'undefined') {
+                        alert('XLSX library is not loaded. Please refresh the page and try again.');
+                        return;
                     }
-                };
 
-                reader.readAsBinaryString(file);
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const data = e.target.result;
+                            const workbook = window.XLSX.read(data, { type: 'binary' });
+                            const sheetName = workbook.SheetNames[0];
+                            const worksheet = workbook.Sheets[sheetName];
+                            const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
+
+                            self.prizes = [];
+
+                            jsonData.forEach(row => {
+                                // Try common column name variations for prize name
+                                const prizeName = row['Prize'] || row['prize'] || row['Prize Name'] || 
+                                                 row['prize name'] || row['Name'] || row['name'] ||
+                                                 Object.values(row)[0];
+                                
+                                // Try common column name variations for restriction
+                                const restriction = row['Restriction'] || row['restriction'] || 
+                                                   row['Company Restriction'] || row['company restriction'] ||
+                                                   row['Eligible'] || row['eligible'] ||
+                                                   row['Eligibility'] || row['eligibility'] ||
+                                                   Object.values(row)[1] || '';
+
+                                if (prizeName) {
+                                    self.prizes.push({
+                                        name: String(prizeName).trim(),
+                                        restriction: String(restriction).trim()
+                                    });
+                                }
+                            });
+
+                            if (self.prizes.length === 0) {
+                                alert('No valid prizes found. Make sure your Excel has at least a "Prize" column.');
+                                return;
+                            }
+
+                            self.updatePrizesList();
+                            fileInput.value = '';
+                            alert(`✅ Imported ${self.prizes.length} prizes!`);
+                        } catch (error) {
+                            alert('Error reading file: ' + error.message);
+                            console.error(error);
+                        }
+                    };
+
+                    reader.readAsBinaryString(file);
+                });
             }
         };
 
