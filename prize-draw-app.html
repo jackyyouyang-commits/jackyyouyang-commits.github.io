@@ -1112,6 +1112,7 @@
             closeResult() {
                 document.getElementById('result').classList.remove('show');
                 document.getElementById('modalBackdrop').classList.remove('show');
+                this.updateDrawInfo();
             },
 
             importExcel() {
