@@ -1,10 +1,10 @@
-<!DOCTYPE html><!-- Cache-bust: 134409323949517583 -->
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cathay Pacific Christmas Prize Draw</title>
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <style>
         * {
@@ -15,7 +15,7 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #87CEEB;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 50%, #FFFFFF 100%);
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -25,11 +25,39 @@
             position: relative;
         }
 
-        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(255,255,255,.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,.2) 0%, transparent 50%),
+                linear-gradient(to bottom, rgba(135,206,235,.1) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
 
-        
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 25%;
+            background: linear-gradient(to top, rgba(255,255,255,.8) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
 
-        
+        @keyframes snowfall {
+            0% {
+                top: -10px;
+                opacity: 1;
+                transform: translateX(0) rotateZ(0deg);
+            }
             90% {
                 opacity: 1;
             }
@@ -40,7 +68,15 @@
             }
         }
 
-        
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            z-index: 2;
+            pointer-events: none;
+            font-size: 1.5em;
+            animation: snowfall linear infinite;
+            opacity: 0.9;
+        }
 
         .container {
             width: 100%;
@@ -48,7 +84,7 @@
             background: white;
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 118, 98, 0.3);
-            overflow-y: auto;
+            overflow: auto;
             position: relative;
             z-index: 10;
         }
@@ -57,10 +93,7 @@
             background: linear-gradient(135deg, #007662 0%, #005a4d 100%);
             color: white;
             padding: 30px;
-            text-align: center;
-            position: sticky;
-            top: 0;
-            z-index: 11;
+            text-align: center; position: sticky; top: 0; z-index: 11;
         }
 
         .header h1 {
@@ -124,10 +157,6 @@
 
         .content {
             padding: 40px;
-            background: white;
-            overflow-y: visible;
-            max-height: none;
-            height: auto;
         }
 
         .page {
@@ -204,7 +233,7 @@
             margin-bottom: 10px;
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
             border-left: 4px solid #007662;
         }
 
@@ -231,16 +260,8 @@
         .draw-info {
             font-size: 1.3em;
             color: #007662;
-            margin-bottom: 15px;
-            font-weight: 600;
-        }
-
-        .prize-name-display {
-            font-size: 1.1em;
-            color: #333;
             margin-bottom: 30px;
-            font-weight: 500;
-            min-height: 24px;
+            font-weight: 600;
         }
 
         .gift-box {
@@ -275,78 +296,28 @@
             filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
         }
 
-        .modal-backdrop {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.6);
-            z-index: 1999;
-            display: none;
-        }
-
-        .modal-backdrop.show {
-            display: block;
-        }
-
         .result {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 40px;
+            margin-top: 50px;
+            padding: 30px;
             background: linear-gradient(135deg, #f0f9f7 0%, #e8f5f3 100%);
-            border-radius: 20px;
+            border-radius: 15px;
             border: 3px solid #007662;
             display: none;
-            z-index: 2000;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-            max-width: 500px;
-            width: 90vw;
-        }
-
-        .result-close {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            background: transparent;
-            border: none;
-            font-size: 24px;
-            color: #007662;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            transition: all 0.3s;
-        }
-
-        .result-close:hover {
-            background: rgba(0, 118, 98, 0.1);
-            transform: scale(1.2);
-        }
-
-        .result-close:active {
-            transform: scale(0.95);
         }
 
         .result.show {
             display: block;
-            animation: popIn 0.5s ease-out;
+            animation: slideIn 0.5s ease-out;
         }
 
-        @keyframes popIn {
+        @keyframes slideIn {
             from {
                 opacity: 0;
-                transform: translate(-50%, -50%) scale(0.7);
+                transform: translateY(20px);
             }
             to {
                 opacity: 1;
-                transform: translate(-50%, -50%) scale(1);
+                transform: translateY(0);
             }
         }
 
@@ -504,7 +475,7 @@
             cursor: pointer;
             font-size: 1.5em;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
             box-shadow: 0 5px 15px rgba(0, 118, 98, 0.3);
             transition: all 0.3s;
@@ -517,7 +488,7 @@
         }
 
         .music-toggle.playing::after {
-            content: '?';
+            content: '♪';
             margin-left: 2px;
         }
 
@@ -534,7 +505,7 @@
             cursor: pointer;
             font-size: 1.3em;
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
             box-shadow: 0 5px 15px rgba(0, 118, 98, 0.3);
             transition: all 0.3s;
@@ -581,17 +552,17 @@
 
     <div id="ribbonContainer"></div>
 
-    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">??</button>
+    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">🎵</button>
 
-    <button class="settings-toggle" id="settingsToggle" title="Settings">??</button>
+    <button class="settings-toggle" id="settingsToggle" title="Settings">⚙️</button>
 
     <div class="container">
         <div class="header">
-            <h1>?? Cathay Pacific Christmas Party 2026 ??</h1>
+            <h1>🎄 Cathay Pacific Christmas Party 2026 🎄</h1>
         </div>
 
         <div class="nav-tabs">
-            <button class="nav-btn active" data-page="draw">?? Prize Draw</button>
+            <button class="nav-btn active" data-page="draw">🎁 Prize Draw</button>
         </div>
 
         <div class="content">
@@ -599,10 +570,9 @@
             <div class="page active" id="draw">
                 <div class="draw-container">
                     <div class="draw-info" id="drawInfo">Prize 1 of ?</div>
-                    <div class="prize-name-display" id="prizeNameDisplay"></div>
                     
                     <div id="emptyState" class="empty-state">
-                        <p>?? Please configure participants and prizes in settings first! ??</p>
+                        <p>👉 Please configure participants and prizes in settings first! 👈</p>
                     </div>
 
                     <div id="drawContent" style="display: none;">
@@ -653,10 +623,12 @@
                             </svg>
                         </div>
 
-                        <div class="modal-backdrop" id="modalBackdrop"></div>
                         <div class="result" id="result">
-                            <button class="result-close" id="closeResultBtn" onclick="app.closeResult()">?</button>
-                            <h2>?? Lucky Winner is! ??</h2>
+                            <h2>🎉 Lucky Winner is! 🎉</h2>
+                            <div class="result-content">
+                                <div class="result-label"></div>
+                                <div class="result-value" id="prizeText"></div>
+                            </div>
                             <div class="result-content">
                                 <div class="result-label"></div>
                                 <div class="result-value" id="winnerText"></div>
@@ -675,7 +647,7 @@
             <!-- Settings Page -->
             <div class="page" id="settings">
                 <div class="settings-section">
-                    <h2>?? Import from Excel</h2>
+                    <h2>📤 Import from Excel</h2>
                     <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Name and Company/Position</p>
                     <div class="input-group">
                         <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" style="flex: 1; padding: 12px; border: 2px dashed #007662; border-radius: 8px; cursor: pointer;">
@@ -694,7 +666,7 @@
                 </div>
 
                 <div class="settings-section">
-                    <h2>?? Import Prizes from Excel</h2>
+                    <h2>📤 Import Prizes from Excel</h2>
                     <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Prize Name and Restriction (optional)</p>
                     <div class="input-group">
                         <input type="file" id="prizesExcelUpload" accept=".xlsx,.xls,.csv" style="flex: 1; padding: 12px; border: 2px dashed #007662; border-radius: 8px; cursor: pointer;">
@@ -713,7 +685,7 @@
                 </div>
 
                 <button onclick="app.saveSettings()" style="width: 100%; margin-top: 30px; padding: 15px; font-size: 1.1em;">
-                    ?? Save & Start
+                    💾 Save & Start
                 </button>
             </div>
         </div>
@@ -725,7 +697,6 @@
             prizes: [],
             drawnPrizes: [],
             currentDrawIndex: 0,
-            currentPrizeIndex: 0,
             isDrawing: false,
             youtubePlayer: null,
             drawMusicPlayer: null,
@@ -934,18 +905,11 @@
             updateDrawInfo() {
                 const info = document.getElementById('drawInfo');
                 const remaining = this.prizes.length - this.drawnPrizes.length;
-                // Use the actual prize index that was drawn, not calculated from length
-                const current = this.currentPrizeIndex + 1;
+                const current = this.drawnPrizes.length + 1;
                 info.textContent = `Prize ${current} of ${this.prizes.length}`;
                 
-                // Display the current prize's name
-                if (this.currentPrizeIndex < this.prizes.length) {
-                    document.getElementById('prizeNameDisplay').textContent = this.prizes[this.currentPrizeIndex].name;
-                }
-                
                 if (remaining === 0) {
-                    info.innerHTML = '?? All Prizes Drawn! ??<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
-                    document.getElementById('prizeNameDisplay').textContent = '';
+                    info.innerHTML = '🎊 All Prizes Drawn! 🎊<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
                 }
             },
 
@@ -955,8 +919,6 @@
                 this.isDrawing = true;
                 document.getElementById('giftBox').classList.add('drawing');
                 document.getElementById('result').classList.remove('show');
-                document.getElementById('modalBackdrop').classList.remove('show');
-                document.getElementById('prizeNameDisplay').textContent = '';
                 
                 // Initialize and play drumroll during draw
                 if (!this.drawMusicPlayer) {
@@ -1015,9 +977,7 @@
                 
                 document.getElementById('giftBox').classList.remove('drawing');
                 
-                const prizeIndex = this.drawnPrizes.length;
-                const prize = this.prizes[prizeIndex];
-                this.currentPrizeIndex = prizeIndex;
+                const prize = this.prizes[this.drawnPrizes.length];
                 const eligible = this.getEligibleParticipants(prize.restriction);
                 
                 if (eligible.length === 0) {
@@ -1030,12 +990,11 @@
                 
                 this.drawnPrizes.push({ prize, winner });
                 
-                document.getElementById('prizeNameDisplay').textContent = prize.name;
+                document.getElementById('prizeText').textContent = prize.name;
                 document.getElementById('winnerText').textContent = winner.name;
                 document.getElementById('companyText').textContent = winner.company;
                 
                 document.getElementById('result').classList.add('show');
-                document.getElementById('modalBackdrop').classList.add('show');
                 
                 // Create falling ribbons effect
                 this.createFallingRibbons();
@@ -1103,7 +1062,6 @@
             nextDraw() {
                 if (this.drawnPrizes.length < this.prizes.length) {
                     document.getElementById('result').classList.remove('show');
-                    document.getElementById('modalBackdrop').classList.remove('show');
                     this.updateDrawInfo();
                 } else {
                     alert('All prizes have been drawn!');
@@ -1111,18 +1069,10 @@
             },
 
             redraw() {
-                // Re-draw the same prize by removing the last drawn result and drawing again
-                this.drawnPrizes.pop(); // Remove the last drawn prize
+                // Re-draw the same prize without marking previous winner
                 this.isDrawing = false;
                 document.getElementById('result').classList.remove('show');
-                document.getElementById('modalBackdrop').classList.remove('show');
                 this.startDraw();
-            },
-
-            closeResult() {
-                document.getElementById('result').classList.remove('show');
-                document.getElementById('modalBackdrop').classList.remove('show');
-                this.updateDrawInfo();
             },
 
             importExcel() {
@@ -1134,19 +1084,14 @@
                     return;
                 }
 
-                if (typeof window.XLSX === 'undefined') {
-                    alert('XLSX library is not loaded. Please refresh the page and try again.');
-                    return;
-                }
-
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     try {
                         const data = e.target.result;
-                        const workbook = window.XLSX.read(data, { type: 'binary' });
+                        const workbook = XLSX.read(data, { type: 'binary' });
                         const sheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet);
 
                         this.participants = [];
 
@@ -1173,7 +1118,7 @@
 
                         this.updateParticipantsList();
                         fileInput.value = '';
-                        alert(`? Imported ${this.participants.length} participants!`);
+                        alert(`✅ Imported ${this.participants.length} participants!`);
                     } catch (error) {
                         alert('Error reading file: ' + error.message);
                         console.error(error);
@@ -1192,19 +1137,14 @@
                     return;
                 }
 
-                if (typeof window.XLSX === 'undefined') {
-                    alert('XLSX library is not loaded. Please refresh the page and try again.');
-                    return;
-                }
-
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     try {
                         const data = e.target.result;
-                        const workbook = window.XLSX.read(data, { type: 'binary' });
+                        const workbook = XLSX.read(data, { type: 'binary' });
                         const sheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet);
 
                         this.prizes = [];
 
@@ -1236,7 +1176,7 @@
 
                         this.updatePrizesList();
                         fileInput.value = '';
-                        alert(`? Imported ${this.prizes.length} prizes!`);
+                        alert(`✅ Imported ${this.prizes.length} prizes!`);
                     } catch (error) {
                         alert('Error reading file: ' + error.message);
                         console.error(error);
@@ -1252,8 +1192,46 @@
             console.log('YouTube IFrame API is ready');
         };
 
+        // Create falling snowflakes
+        function createSnowflakes() {
+            const snowflakeCount = 80;
+            const snowflakes = ['❄', '❅', '❆', '❅', '❄', '❆'];
+            
+            for (let i = 0; i < snowflakeCount; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.className = 'snowflake';
+                snowflake.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
+                snowflake.style.color = '#FFFFFF';
+                snowflake.style.textShadow = '0 0 5px rgba(255,255,255,0.8)';
+                snowflake.style.fontSize = (1 + Math.random() * 1.5) + 'em';
+                snowflake.style.fontWeight = 'bold';
+                
+                const leftPos = Math.random() * window.innerWidth;
+                snowflake.style.left = leftPos + 'px';
+                
+                const duration = 10 + Math.random() * 8;
+                snowflake.style.animationDuration = duration + 's';
+                
+                const delay = Math.random() * 3;
+                snowflake.style.animationDelay = delay + 's';
+                
+                // Random horizontal movement
+                const tx = (Math.random() - 0.5) * 150;
+                snowflake.style.setProperty('--tx', tx + 'px');
+                
+                document.body.appendChild(snowflake);
+                
+                // Regenerate snowflake
+                setTimeout(() => {
+                    snowflake.remove();
+                    createSnowflakes();
+                }, duration * 1000 + delay * 1000);
+            }
+        }
+
         // Initialize app
         app.init();
+        createSnowflakes();
     </script>
 </body>
 </html>
