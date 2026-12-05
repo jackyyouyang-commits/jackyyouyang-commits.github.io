@@ -1048,14 +1048,19 @@
                     return;
                 }
 
+                if (typeof window.XLSX === 'undefined') {
+                    alert('XLSX library is not loaded. Please refresh the page and try again.');
+                    return;
+                }
+
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     try {
                         const data = e.target.result;
-                        const workbook = XLSX.read(data, { type: 'binary' });
+                        const workbook = window.XLSX.read(data, { type: 'binary' });
                         const sheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                        const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
 
                         this.participants = [];
 
@@ -1101,14 +1106,19 @@
                     return;
                 }
 
+                if (typeof window.XLSX === 'undefined') {
+                    alert('XLSX library is not loaded. Please refresh the page and try again.');
+                    return;
+                }
+
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     try {
                         const data = e.target.result;
-                        const workbook = XLSX.read(data, { type: 'binary' });
+                        const workbook = window.XLSX.read(data, { type: 'binary' });
                         const sheetName = workbook.SheetNames[0];
                         const worksheet = workbook.Sheets[sheetName];
-                        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                        const jsonData = window.XLSX.utils.sheet_to_json(worksheet);
 
                         this.prizes = [];
 
