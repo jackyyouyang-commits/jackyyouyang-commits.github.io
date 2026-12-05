@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cathay Pacific Christmas Prize Draw</title>
-    <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <style>
         * {
@@ -657,6 +657,23 @@
     </div>
 
     <script>
+        // Helper function to wait for XLSX library to load
+        function waitForXLSX(timeout = 5000) {
+            return new Promise((resolve, reject) => {
+                const startTime = Date.now();
+                const checkXLSX = () => {
+                    if (typeof window.XLSX !== 'undefined') {
+                        resolve(window.XLSX);
+                    } else if (Date.now() - startTime > timeout) {
+                        reject(new Error('XLSX library failed to load'));
+                    } else {
+                        setTimeout(checkXLSX, 100);
+                    }
+                };
+                checkXLSX();
+            });
+        }
+
         const app = {
             participants: [],
             prizes: [],
@@ -1059,7 +1076,7 @@
                 this.startDraw();
             },
 
-            importExcel() {
+            async importExcel() {
                 const fileInput = document.getElementById('excelUpload');
                 
                 // If no file is selected, trigger the file chooser
@@ -1070,7 +1087,10 @@
                 
                 const file = fileInput.files[0];
 
-                if (typeof window.XLSX === 'undefined') {
+                try {
+                    // Wait for XLSX library to load
+                    await waitForXLSX();
+                } catch (error) {
                     alert('XLSX library is not loaded. Please refresh the page and try again.');
                     return;
                 }
@@ -1119,7 +1139,7 @@
                 reader.readAsBinaryString(file);
             },
 
-            importPrizesExcel() {
+            async importPrizesExcel() {
                 const fileInput = document.getElementById('prizesExcelUpload');
                 
                 // If no file is selected, trigger the file chooser
@@ -1130,7 +1150,10 @@
                 
                 const file = fileInput.files[0];
 
-                if (typeof window.XLSX === 'undefined') {
+                try {
+                    // Wait for XLSX library to load
+                    await waitForXLSX();
+                } catch (error) {
                     alert('XLSX library is not loaded. Please refresh the page and try again.');
                     return;
                 }
