@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cathay Pacific Christmas Prize Draw</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js" defer></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <style>
         * {
@@ -657,24 +656,55 @@
     </div>
 
     <script>
-        // Ensure XLSX is available, with fallback to alternative CDN
-        window.ensureXLSX = function(callback, retries = 10) {
+        // Dynamically load XLSX library with fallback CDNs
+        window.xlsxLoadingPromise = null;
+        
+        window.ensureXLSX = function(callback) {
             if (typeof window.XLSX !== 'undefined') {
                 callback(true);
                 return;
             }
             
-            if (retries <= 0) {
-                // Load from alternative CDN if primary failed
-                const script = document.createElement('script');
-                script.src = 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';
-                script.onload = () => callback(true);
-                script.onerror = () => callback(false);
-                document.head.appendChild(script);
-                return;
+            if (!window.xlsxLoadingPromise) {
+                window.xlsxLoadingPromise = new Promise((resolve) => {
+                    const cdns = [
+                        'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js',
+                        'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+                        'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+                    ];
+                    
+                    let currentIndex = 0;
+                    
+                    const tryLoad = () => {
+                        if (currentIndex >= cdns.length) {
+                            resolve(false);
+                            return;
+                        }
+                        
+                        const script = document.createElement('script');
+                        script.src = cdns[currentIndex];
+                        script.onload = () => {
+                            if (typeof window.XLSX !== 'undefined') {
+                                resolve(true);
+                            } else {
+                                currentIndex++;
+                                tryLoad();
+                            }
+                        };
+                        script.onerror = () => {
+                            currentIndex++;
+                            tryLoad();
+                        };
+                        document.head.appendChild(script);
+                    };
+                    
+                    tryLoad();
+                });
             }
             
-            setTimeout(() => window.ensureXLSX(callback, retries - 1), 500);
+            window.xlsxLoadingPromise.then((success) => {
+                callback(success || typeof window.XLSX !== 'undefined');
+            });
         };
 
         const app = {
