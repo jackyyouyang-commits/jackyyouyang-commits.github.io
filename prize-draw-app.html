@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -19,9 +19,9 @@
             min-height: 100vh;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             padding: 20px;
-            overflow: hidden;
+            overflow: auto;
             position: relative;
         }
 
@@ -511,7 +511,7 @@
         }
 
         .music-toggle.playing::after {
-            content: '♪';
+            content: '?';
             margin-left: 2px;
         }
 
@@ -575,17 +575,17 @@
 
     <div id="ribbonContainer"></div>
 
-    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">🎵</button>
+    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">??</button>
 
-    <button class="settings-toggle" id="settingsToggle" title="Settings">⚙️</button>
+    <button class="settings-toggle" id="settingsToggle" title="Settings">??</button>
 
     <div class="container">
         <div class="header">
-            <h1>🎄 Cathay Pacific Christmas Party 2026 🎄</h1>
+            <h1>?? Cathay Pacific Christmas Party 2026 ??</h1>
         </div>
 
         <div class="nav-tabs">
-            <button class="nav-btn active" data-page="draw">🎁 Prize Draw</button>
+            <button class="nav-btn active" data-page="draw">?? Prize Draw</button>
         </div>
 
         <div class="content">
@@ -596,7 +596,7 @@
                     <div class="prize-name-display" id="prizeNameDisplay"></div>
                     
                     <div id="emptyState" class="empty-state">
-                        <p>👉 Please configure participants and prizes in settings first! 👈</p>
+                        <p>?? Please configure participants and prizes in settings first! ??</p>
                     </div>
 
                     <div id="drawContent" style="display: none;">
@@ -649,8 +649,8 @@
 
                         <div class="modal-backdrop" id="modalBackdrop"></div>
                         <div class="result" id="result">
-                            <button class="result-close" id="closeResultBtn" onclick="app.closeResult()">✕</button>
-                            <h2>🎉 Lucky Winner is! 🎉</h2>
+                            <button class="result-close" id="closeResultBtn" onclick="app.closeResult()">?</button>
+                            <h2>?? Lucky Winner is! ??</h2>
                             <div class="result-content">
                                 <div class="result-label"></div>
                                 <div class="result-value" id="winnerText"></div>
@@ -669,7 +669,7 @@
             <!-- Settings Page -->
             <div class="page" id="settings">
                 <div class="settings-section">
-                    <h2>📤 Import from Excel</h2>
+                    <h2>?? Import from Excel</h2>
                     <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Name and Company/Position</p>
                     <div class="input-group">
                         <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" style="flex: 1; padding: 12px; border: 2px dashed #007662; border-radius: 8px; cursor: pointer;">
@@ -688,7 +688,7 @@
                 </div>
 
                 <div class="settings-section">
-                    <h2>📤 Import Prizes from Excel</h2>
+                    <h2>?? Import Prizes from Excel</h2>
                     <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Prize Name and Restriction (optional)</p>
                     <div class="input-group">
                         <input type="file" id="prizesExcelUpload" accept=".xlsx,.xls,.csv" style="flex: 1; padding: 12px; border: 2px dashed #007662; border-radius: 8px; cursor: pointer;">
@@ -707,7 +707,7 @@
                 </div>
 
                 <button onclick="app.saveSettings()" style="width: 100%; margin-top: 30px; padding: 15px; font-size: 1.1em;">
-                    💾 Save & Start
+                    ?? Save & Start
                 </button>
             </div>
         </div>
@@ -938,7 +938,7 @@
                 }
                 
                 if (remaining === 0) {
-                    info.innerHTML = '🎊 All Prizes Drawn! 🎊<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
+                    info.innerHTML = '?? All Prizes Drawn! ??<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
                     document.getElementById('prizeNameDisplay').textContent = '';
                 }
             },
@@ -1167,7 +1167,7 @@
 
                         this.updateParticipantsList();
                         fileInput.value = '';
-                        alert(`✅ Imported ${this.participants.length} participants!`);
+                        alert(`? Imported ${this.participants.length} participants!`);
                     } catch (error) {
                         alert('Error reading file: ' + error.message);
                         console.error(error);
@@ -1230,7 +1230,7 @@
 
                         this.updatePrizesList();
                         fileInput.value = '';
-                        alert(`✅ Imported ${this.prizes.length} prizes!`);
+                        alert(`? Imported ${this.prizes.length} prizes!`);
                     } catch (error) {
                         alert('Error reading file: ' + error.message);
                         console.error(error);
