@@ -15,7 +15,7 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #87CEEB;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 50%, #FFFFFF 100%);
             min-height: 100vh;
             display: flex;
             justify-content: center;
@@ -25,6 +25,58 @@
             position: relative;
         }
 
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(255,255,255,.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,.2) 0%, transparent 50%),
+                linear-gradient(to bottom, rgba(135,206,235,.1) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 25%;
+            background: linear-gradient(to top, rgba(255,255,255,.8) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes snowfall {
+            0% {
+                top: -10px;
+                opacity: 1;
+                transform: translateX(0) rotateZ(0deg);
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                top: 100vh;
+                opacity: 0.3;
+                transform: translateX(var(--tx, 0px)) rotateZ(360deg);
+            }
+        }
+
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            z-index: 2;
+            pointer-events: none;
+            font-size: 1.5em;
+            animation: snowfall linear infinite;
+            opacity: 0.9;
+        }
 
         .container {
             width: 100%;
@@ -1140,9 +1192,41 @@
             console.log('YouTube IFrame API is ready');
         };
 
-        // Snowfall animation removed
+        // Create falling snowflakes
         function createSnowflakes() {
-            // Snowfall animation removed - background is now clean
+            const snowflakeCount = 80;
+            const snowflakes = ['❄', '❅', '❆', '❅', '❄', '❆'];
+            
+            for (let i = 0; i < snowflakeCount; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.className = 'snowflake';
+                snowflake.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
+                snowflake.style.color = '#FFFFFF';
+                snowflake.style.textShadow = '0 0 5px rgba(255,255,255,0.8)';
+                snowflake.style.fontSize = (1 + Math.random() * 1.5) + 'em';
+                snowflake.style.fontWeight = 'bold';
+                
+                const leftPos = Math.random() * window.innerWidth;
+                snowflake.style.left = leftPos + 'px';
+                
+                const duration = 10 + Math.random() * 8;
+                snowflake.style.animationDuration = duration + 's';
+                
+                const delay = Math.random() * 3;
+                snowflake.style.animationDelay = delay + 's';
+                
+                // Random horizontal movement
+                const tx = (Math.random() - 0.5) * 150;
+                snowflake.style.setProperty('--tx', tx + 'px');
+                
+                document.body.appendChild(snowflake);
+                
+                // Regenerate snowflake
+                setTimeout(() => {
+                    snowflake.remove();
+                    createSnowflakes();
+                }, duration * 1000 + delay * 1000);
+            }
         }
 
         // Initialize app
