@@ -1102,10 +1102,12 @@
             },
 
             redraw() {
-                // Re-draw the same prize without marking previous winner
+                // Re-draw the same prize by removing the last drawn result and drawing again
+                this.drawnPrizes.pop(); // Remove the last drawn prize
                 this.isDrawing = false;
                 document.getElementById('result').classList.remove('show');
                 document.getElementById('modalBackdrop').classList.remove('show');
+                this.updateDrawInfo(); // Reset the display
                 this.startDraw();
             },
 
