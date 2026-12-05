@@ -53,7 +53,7 @@
             z-index: 1;
         }
 
-        @keyframes snowfall {
+        @keyframes fall {
             0% {
                 top: -10px;
                 opacity: 1;
@@ -69,13 +69,13 @@
             }
         }
 
-        .snowflake {
+        .flake {
             position: fixed;
             top: -10px;
             z-index: 2;
             pointer-events: none;
             font-size: 1.5em;
-            animation: snowfall linear infinite;
+            animation: fall linear infinite;
             opacity: 0.9;
         }
 
@@ -463,7 +463,7 @@
             margin-bottom: 20px;
         }
 
-        .music-toggle {
+        .-toggle {
             position: fixed;
             top: 20px;
             right: 20px;
@@ -483,12 +483,12 @@
             z-index: 1000;
         }
 
-        .music-toggle:hover {
+        .-toggle:hover {
             transform: scale(1.1);
             background: #005a4d;
         }
 
-        .music-toggle.playing::after {
+        .-toggle.playing::after {
             content: '♪';
             margin-left: 2px;
         }
@@ -547,23 +547,23 @@
     </style>
 </head>
 <body>
-    <!-- Music controlled via YouTube API -->
+    <!--  controlled via YouTube API -->
     <div id="youtubePlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
-    <div id="drawMusicPlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
+    <div id="drawPlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
 
     <div id="ribbonContainer"></div>
 
-    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">🎵</button>
+    <button class="-toggle" id="Toggle" title="Toggle Christmas ">MUSIC </button>
 
-    <button class="settings-toggle" id="settingsToggle" title="Settings">⚙️</button>
+    <button class="settings-toggle" id="settingsToggle" title="Settings">⚙ </button>
 
     <div class="container">
         <div class="header">
-            <h1>🎄 Cathay Pacific Christmas Party 2026 🎄</h1>
+            <h1>TREE Cathay Pacific Christmas Party 2026 TREE Tree</h1>
         </div>
 
         <div class="nav-tabs">
-            <button class="nav-btn active" data-page="draw">🎁 Prize Draw</button>
+            <button class="nav-btn active" data-page="draw">GIFT Prize Draw</button>
         </div>
 
         <div class="content">
@@ -612,7 +612,7 @@
                                     <circle cx="100" cy="52" r="12" fill="#00A65E"/>
                                     <circle cx="100" cy="52" r="10" fill="#00D677" opacity="0.8"/>
                                 
-                                    <!-- Sparkles and shine -->
+                                    <!--  and shine -->
                                     <circle cx="55" cy="100" r="4" fill="#FFD700" opacity="0.9"/>
                                     <circle cx="145" cy="120" r="3" fill="#FFD700" opacity="0.8"/>
                                     <circle cx="80" cy="145" r="2.5" fill="#FFD700" opacity="0.7"/>
@@ -700,29 +700,29 @@
             currentDrawIndex: 0,
             isDrawing: false,
             youtubePlayer: null,
-            drawMusicPlayer: null,
-            musicPlaying: false,
+            drawPlayer: null,
+            Playing: false,
 
             init() {
                 this.loadSettings();
                 this.setupEventListeners();
-                this.setupMusicToggle();
+                this.setupToggle();
                 this.updateUI();
             },
 
-            setupMusicToggle() {
-                const toggle = document.getElementById('musicToggle');
+            setupToggle() {
+                const toggle = document.getElementById('Toggle');
                 
                 toggle.addEventListener('click', () => {
                     if (!this.youtubePlayer) {
                         this.initializeYouTubePlayer();
-                    } else if (this.musicPlaying) {
+                    } else if (this.Playing) {
                         this.youtubePlayer.pauseVideo();
-                        this.musicPlaying = false;
+                        this.Playing = false;
                         toggle.classList.remove('playing');
                     } else {
                         this.youtubePlayer.playVideo();
-                        this.musicPlaying = true;
+                        this.Playing = true;
                         toggle.classList.add('playing');
                     }
                 });
@@ -736,8 +736,8 @@
                     events: {
                         'onReady': (event) => {
                             event.target.playVideo();
-                            this.musicPlaying = true;
-                            document.getElementById('musicToggle').classList.add('playing');
+                            this.Playing = true;
+                            document.getElementById('Toggle').classList.add('playing');
                         },
                         'onStateChange': (event) => {
                             // Loop the playlist
@@ -749,8 +749,8 @@
                 });
             },
 
-            initializeDrawMusicPlayer() {
-                this.drawMusicPlayer = new YT.Player('drawMusicPlayer', {
+            initializeDrawPlayer() {
+                this.drawPlayer = new YT.Player('drawPlayer', {
                     height: '0',
                     width: '0',
                     videoId: 'keWi-cGXrl0', // Drumroll
@@ -922,14 +922,14 @@
                 document.getElementById('result').classList.remove('show');
                 
                 // Initialize and play drumroll during draw
-                if (!this.drawMusicPlayer) {
+                if (!this.drawPlayer) {
                     if (typeof YT === 'undefined' || !YT.Player) {
                         console.log('YouTube API not ready yet, retrying...');
                         setTimeout(() => this.startDraw(), 500);
                         return;
                     }
                     
-                    this.drawMusicPlayer = new YT.Player('drawMusicPlayer', {
+                    this.drawPlayer = new YT.Player('drawPlayer', {
                         height: '0',
                         width: '0',
                         videoId: 'keWi-cGXrl0', // Drumroll
@@ -946,7 +946,7 @@
                     });
                 } else {
                     try {
-                        this.drawMusicPlayer.playVideo();
+                        this.drawPlayer.playVideo();
                         console.log('Drumroll playing');
                     } catch (e) {
                         console.log('Could not play drumroll:', e);
@@ -971,9 +971,9 @@
 
             completeDraw() {
                 // Stop the drumroll
-                if (this.drawMusicPlayer) {
-                    this.drawMusicPlayer.pauseVideo();
-                    this.drawMusicPlayer.seekTo(0);
+                if (this.drawPlayer) {
+                    this.drawPlayer.pauseVideo();
+                    this.drawPlayer.seekTo(0);
                 }
                 
                 document.getElementById('giftBox').classList.remove('drawing');
@@ -1030,7 +1030,7 @@
                         ribbon.style.animationName = 'fall-left';
                     }
                     
-                    // Add sparkles to the ribbon
+                    // Add  to the ribbon
                     for (let s = 0; s < 3; s++) {
                         const sparkle = document.createElement('div');
                         sparkle.className = 'sparkle';
@@ -1193,46 +1193,46 @@
             console.log('YouTube IFrame API is ready');
         };
 
-        // Create falling snowflakes
-        function createSnowflakes() {
-            const snowflakeCount = 80;
-            const snowflakes = ['❄', '❅', '❆', '❅', '❄', '❆'];
+        // Create falling flakes
+        function createflakes() {
+            const flakeCount = 80;
+            const flakes = ['❄', '❅', '❆', '❅', '❄', '❆'];
             
-            for (let i = 0; i < snowflakeCount; i++) {
-                const snowflake = document.createElement('div');
-                snowflake.className = 'snowflake';
-                snowflake.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
-                snowflake.style.color = '#FFFFFF';
-                snowflake.style.textShadow = '0 0 5px rgba(255,255,255,0.8)';
-                snowflake.style.fontSize = (1 + Math.random() * 1.5) + 'em';
-                snowflake.style.fontWeight = 'bold';
+            for (let i = 0; i < flakeCount; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'flake';
+                flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+                flake.style.color = '#FFFFFF';
+                flake.style.textShadow = '0 0 5px rgba(255,255,255,0.8)';
+                flake.style.fontSize = (1 + Math.random() * 1.5) + 'em';
+                flake.style.fontWeight = 'bold';
                 
                 const leftPos = Math.random() * window.innerWidth;
-                snowflake.style.left = leftPos + 'px';
+                flake.style.left = leftPos + 'px';
                 
                 const duration = 10 + Math.random() * 8;
-                snowflake.style.animationDuration = duration + 's';
+                flake.style.animationDuration = duration + 's';
                 
                 const delay = Math.random() * 3;
-                snowflake.style.animationDelay = delay + 's';
+                flake.style.animationDelay = delay + 's';
                 
                 // Random horizontal movement
                 const tx = (Math.random() - 0.5) * 150;
-                snowflake.style.setProperty('--tx', tx + 'px');
+                flake.style.setProperty('--tx', tx + 'px');
                 
-                document.body.appendChild(snowflake);
+                document.body.appendChild(flake);
                 
-                // Regenerate snowflake
+                // Regenerate flake
                 setTimeout(() => {
-                    snowflake.remove();
-                    createSnowflakes();
+                    flake.remove();
+                    createflakes();
                 }, duration * 1000 + delay * 1000);
             }
         }
 
         // Initialize app
         app.init();
-        createSnowflakes();
+        createflakes();
     </script>
 </body>
 </html>
