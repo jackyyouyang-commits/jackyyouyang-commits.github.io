@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -474,18 +474,18 @@
     </style>
 </head>
 <body>
-    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">🎵</button>
-    <button class="settings-toggle" id="settingsToggle" title="Settings">⚙️</button>
+    <button class="music-toggle" id="musicToggle" title="Toggle Christmas Music">&#127911;</button>
+    <button class="settings-toggle" id="settingsToggle" title="Settings">&#9881;</button>
 
     <div class="container">
         <div class="header">
-            <h1>🎄 Cathay Pacific Christmas Party 2026 🎄</h1>
+            <h1>&#127876; Cathay Pacific Christmas Party 2026 &#127876;</h1>
             <p>Prize Draw Extravaganza</p>
         </div>
 
         <div class="nav-tabs">
-            <button class="nav-btn active" data-page="draw">🎁 Prize Draw</button>
-            <button class="nav-btn" data-page="settings">⚙️ Settings</button>
+            <button class="nav-btn active" data-page="draw">&#127873; Prize Draw</button>
+            <button class="nav-btn" data-page="settings">&#9881; Settings</button>
         </div>
 
         <div class="content">
@@ -493,12 +493,12 @@
             <div class="page active" id="draw-page">
                 <div class="draw-container">
                     <div class="draw-info" id="drawInfo">Click the gift box to draw a prize</div>
-                    <div class="gift-box" id="giftBox" onclick="app.draw()">🎁</div>
+                    <div class="gift-box" id="giftBox" onclick="app.draw()">??</div>
 
                     <div class="result-overlay" id="resultOverlay" onclick="app.closeResult()"></div>
                     <div class="result" id="result">
-                        <button class="result-close" onclick="app.closeResult()">❌</button>
-                        <h2>🎉 Lucky Winner! 🎉</h2>
+                        <button class="result-close" onclick="app.closeResult()">??/button>
+                        <h2>?? Lucky Winner! ??</h2>
                         <div class="result-content">
                             <div class="result-label">Winner Name:</div>
                             <div class="result-value" id="winnerName">-</div>
@@ -512,22 +512,22 @@
             <!-- Settings Page -->
             <div class="page" id="settings-page">
                 <div class="settings-section">
-                    <h2>🎵 Music Settings</h2>
-                    <button onclick="app.toggleMusic()">🔊 Toggle Music</button>
+                    <h2>? Music Settings</h2>
+                    <button onclick="app.toggleMusic()">?? Toggle Music</button>
                 </div>
 
                 <div class="settings-section">
-                    <h2>🎁 Prize Management</h2>
-                    <button onclick="app.importPrizesExcel()">📥 Import Prizes from Excel</button>
-                    <button onclick="app.addPrize()">➕ Add Prize</button>
+                    <h2>?? Prize Management</h2>
+                    <button onclick="app.importPrizesExcel()">? Import Prizes from Excel</button>
+                    <button onclick="app.addPrize()">??Add Prize</button>
                     <div id="prizeList"></div>
                 </div>
 
                 <div class="settings-section">
-                    <h2>👥 Participant Management</h2>
+                    <h2>? Participant Management</h2>
                     <div class="input-group">
                         <input type="text" id="participantInput" placeholder="Enter participant name">
-                        <button onclick="app.addParticipant()">➕ Add</button>
+                        <button onclick="app.addParticipant()">??Add</button>
                     </div>
                     <div id="participantList"></div>
                 </div>
@@ -623,7 +623,7 @@
                     const currentPrize = this.prizes[this.currentPrizeIndex];
                     
                     document.getElementById('winnerName').textContent = randomWinner;
-                    document.getElementById('drawInfo').textContent = `Prize: 🎁 ${currentPrize}`;
+                    document.getElementById('drawInfo').textContent = `Prize: ?? ${currentPrize}`;
                     
                     document.getElementById('resultOverlay').classList.add('show');
                     document.getElementById('result').classList.add('show');
@@ -711,18 +711,18 @@
                 // Update prize list
                 const prizeList = document.getElementById('prizeList');
                 prizeList.innerHTML = this.prizes.map((prize, i) => 
-                    `<div class="prize-item"><span>🎁 ${prize}</span><button class="delete-btn" onclick="app.removePrize(${i})">❌ Delete</button></div>`
+                    `<div class="prize-item"><span>?? ${prize}</span><button class="delete-btn" onclick="app.removePrize(${i})">??Delete</button></div>`
                 ).join('');
 
                 // Update participant list
                 const participantList = document.getElementById('participantList');
                 participantList.innerHTML = this.participants.map((p, i) => 
-                    `<div class="participant-item"><span>👤 ${p}</span><button class="delete-btn" onclick="app.removeParticipant(${i})">❌ Delete</button></div>`
+                    `<div class="participant-item"><span>? ${p}</span><button class="delete-btn" onclick="app.removeParticipant(${i})">??Delete</button></div>`
                 ).join('');
 
                 // Update draw info
                 if (this.prizes.length > 0) {
-                    document.getElementById('drawInfo').textContent = `Prize ${this.currentPrizeIndex + 1}: 🎁 ${this.prizes[this.currentPrizeIndex]}`;
+                    document.getElementById('drawInfo').textContent = `Prize ${this.currentPrizeIndex + 1}: ?? ${this.prizes[this.currentPrizeIndex]}`;
                 }
             },
 
@@ -741,3 +741,4 @@
     </script>
 </body>
 </html>
+
