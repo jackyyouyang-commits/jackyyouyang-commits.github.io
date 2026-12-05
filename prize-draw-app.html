@@ -261,28 +261,50 @@
             filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
         }
 
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1999;
+            display: none;
+        }
+
+        .modal-backdrop.show {
+            display: block;
+        }
+
         .result {
-            margin-top: 50px;
-            padding: 30px;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 40px;
             background: linear-gradient(135deg, #f0f9f7 0%, #e8f5f3 100%);
-            border-radius: 15px;
+            border-radius: 20px;
             border: 3px solid #007662;
             display: none;
+            z-index: 2000;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            max-width: 500px;
+            width: 90vw;
         }
 
         .result.show {
             display: block;
-            animation: slideIn 0.5s ease-out;
+            animation: popIn 0.5s ease-out;
         }
 
-        @keyframes slideIn {
+        @keyframes popIn {
             from {
                 opacity: 0;
-                transform: translateY(20px);
+                transform: translate(-50%, -50%) scale(0.7);
             }
             to {
                 opacity: 1;
-                transform: translateY(0);
+                transform: translate(-50%, -50%) scale(1);
             }
         }
 
@@ -588,6 +610,7 @@
                             </svg>
                         </div>
 
+                        <div class="modal-backdrop" id="modalBackdrop"></div>
                         <div class="result" id="result">
                             <h2>🎉 Lucky Winner is! 🎉</h2>
                             <div class="result-content">
@@ -884,6 +907,7 @@
                 this.isDrawing = true;
                 document.getElementById('giftBox').classList.add('drawing');
                 document.getElementById('result').classList.remove('show');
+                document.getElementById('modalBackdrop').classList.remove('show');
                 
                 // Initialize and play drumroll during draw
                 if (!this.drawMusicPlayer) {
@@ -960,6 +984,7 @@
                 document.getElementById('companyText').textContent = winner.company;
                 
                 document.getElementById('result').classList.add('show');
+                document.getElementById('modalBackdrop').classList.add('show');
                 
                 // Create falling ribbons effect
                 this.createFallingRibbons();
@@ -1027,6 +1052,7 @@
             nextDraw() {
                 if (this.drawnPrizes.length < this.prizes.length) {
                     document.getElementById('result').classList.remove('show');
+                    document.getElementById('modalBackdrop').classList.remove('show');
                     this.updateDrawInfo();
                 } else {
                     alert('All prizes have been drawn!');
@@ -1037,6 +1063,7 @@
                 // Re-draw the same prize without marking previous winner
                 this.isDrawing = false;
                 document.getElementById('result').classList.remove('show');
+                document.getElementById('modalBackdrop').classList.remove('show');
                 this.startDraw();
             },
 
