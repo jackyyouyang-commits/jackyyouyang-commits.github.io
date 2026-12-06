@@ -235,7 +235,7 @@
 
         .current-prize {
             color: #007662;
-            font-size: 1.1em;
+            font-size: 1.5em;
             font-weight: 600;
             margin-bottom: 30px;
             overflow-wrap: anywhere;
@@ -663,10 +663,6 @@
                             <h2>🎉 Lucky Winner is! 🎉</h2>
                             <div class="result-content">
                                 <div class="result-label"></div>
-                                <div class="result-value" id="prizeText"></div>
-                            </div>
-                            <div class="result-content">
-                                <div class="result-label"></div>
                                 <div class="result-value" id="winnerText"></div>
                             </div>
                             <div class="result-content">
@@ -1072,7 +1068,6 @@
                 }
                 this.isRedrawing = false;
                 
-                document.getElementById('prizeText').textContent = prize.name;
                 document.getElementById('winnerText').textContent = winner.name;
                 document.getElementById('companyText').textContent = winner.company;
                 
