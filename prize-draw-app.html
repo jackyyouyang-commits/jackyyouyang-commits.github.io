@@ -54,28 +54,29 @@
 
         @keyframes snowfall {
             0% {
-                top: -10px;
-                opacity: 0.6;
-                transform: translateX(0) rotateZ(0deg);
-            }
-            50% {
-                opacity: 0.8;
+                transform: translate3d(0, -10px, 0);
             }
             100% {
-                top: 100vh;
-                opacity: 0.2;
-                transform: translateX(var(--tx, 0px)) rotateZ(360deg);
+                transform: translate3d(var(--tx), 100vh, 0);
             }
         }
 
-        .snowflake {
+        .snow-dot {
             position: fixed;
-            top: -10px;
+            top: 0;
             z-index: 2;
             pointer-events: none;
-            font-size: 1.5em;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.7);
             animation: snowfall linear infinite;
-            opacity: 0.9;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .snow-dot {
+                display: none;
+            }
         }
 
         .container {
@@ -1192,46 +1193,25 @@
             console.log('YouTube IFrame API is ready');
         };
 
-        // Create falling snowflakes
-        function createSnowflakes() {
-            const snowflakeCount = 20;
-            const snowflakes = ['❄', '❅', '❆', '❅', '❄', '❆'];
-            
-            for (let i = 0; i < snowflakeCount; i++) {
-                const snowflake = document.createElement('div');
-                snowflake.className = 'snowflake';
-                snowflake.textContent = snowflakes[Math.floor(Math.random() * snowflakes.length)];
-                snowflake.style.color = '#FFFFFF';
-                snowflake.style.textShadow = '0 0 5px rgba(255,255,255,0.8)';
-                snowflake.style.fontSize = (0.8 + Math.random() * 1) + 'em';
-                snowflake.style.fontWeight = 'bold';
-                
-                const leftPos = Math.random() * window.innerWidth;
-                snowflake.style.left = leftPos + 'px';
-                
-                const duration = 15 + Math.random() * 10;
-                snowflake.style.animationDuration = duration + 's';
-                
-                const delay = Math.random() * 5;
-                snowflake.style.animationDelay = delay + 's';
-                
-                // Random horizontal movement - more subtle
-                const tx = (Math.random() - 0.5) * 100;
-                snowflake.style.setProperty('--tx', tx + 'px');
-                
-                document.body.appendChild(snowflake);
-                
-                // Regenerate snowflake
-                setTimeout(() => {
-                    snowflake.remove();
-                    createSnowflakes();
-                }, duration * 1000 + delay * 1000);
+        function createSnowDots() {
+            const snowDotCount = 12;
+
+            for (let i = 0; i < snowDotCount; i++) {
+                const dot = document.createElement('div');
+                const duration = 25 + Math.random() * 15;
+                dot.className = 'snow-dot';
+                dot.setAttribute('aria-hidden', 'true');
+                dot.style.left = Math.random() * 100 + '%';
+                dot.style.animationDuration = duration + 's';
+                dot.style.animationDelay = -Math.random() * duration + 's';
+                dot.style.setProperty('--tx', (Math.random() - 0.5) * 40 + 'px');
+                document.body.appendChild(dot);
             }
         }
 
         // Initialize app
         app.init();
-        createSnowflakes();
+        createSnowDots();
     </script>
 </body>
 </html>
