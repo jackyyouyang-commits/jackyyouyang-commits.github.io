@@ -117,6 +117,21 @@
             padding: 40px;
         }
 
+        .prize-navigation {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
         .page {
             display: none;
         }
@@ -662,8 +677,12 @@
         <div class="content">
             <!-- Main Draw Page -->
             <div class="page active" id="draw">
+                <nav class="prize-navigation" aria-label="Prize navigation">
+                    <button id="previousPrizeBtn" type="button" onclick="app.navigatePrize(-1)">Previous Prize</button>
+                    <button id="nextPrizeBtn" type="button" onclick="app.navigatePrize(1)">Next Prize</button>
+                </nav>
                 <div class="draw-container">
-                    <div class="draw-info" id="drawInfo">Prize 1 of ?</div>
+                    <div class="draw-info" id="drawInfo" aria-live="polite">Prize 0 of 0</div>
                     <div class="current-prize" id="currentPrize" hidden></div>
                     
                     <div id="emptyState" class="empty-state">
@@ -875,6 +894,7 @@
                         btn.classList.add('active');
                         const pageName = btn.dataset.page;
                         document.getElementById(pageName).classList.add('active');
+                        if (pageName === 'draw') this.updateUI();
                         window.scrollTo(0, 0);
                     });
                 });
@@ -1158,6 +1178,9 @@
 
             removePrize(index) {
                 this.prizes.splice(index, 1);
+                this.drawnPrizes.splice(index, 1);
+                if (index < this.currentDrawIndex) this.currentDrawIndex--;
+                this.currentDrawIndex = Math.max(0, Math.min(this.currentDrawIndex, this.prizes.length - 1));
                 this.editingPrize = null;
                 this.updatePrizesList();
             },
@@ -1217,40 +1240,54 @@
                 if (hasData) {
                     drawContent.style.display = 'block';
                     emptyState.style.display = 'none';
-                    this.updateDrawInfo();
                 } else {
                     drawContent.style.display = 'none';
                     emptyState.style.display = 'block';
-                    document.getElementById('currentPrize').textContent = '';
-                    document.getElementById('currentPrize').hidden = true;
-                    document.getElementById('drawInfo').classList.remove('has-prize');
                 }
+                this.updateDrawInfo();
             },
 
             updateDrawInfo() {
                 const info = document.getElementById('drawInfo');
-                const showingResult = document.getElementById('result').classList.contains('show');
-                const index = this.drawnPrizes.length - (showingResult || this.isRedrawing ? 1 : 0);
+                const index = this.currentDrawIndex;
                 const prize = this.prizes[index];
                 const prizeName = prize && typeof prize.name === 'string' ? prize.name : '';
                 const currentPrize = document.getElementById('currentPrize');
-                info.textContent = `Prize ${index + 1} of ${this.prizes.length}`;
+                const result = document.getElementById('result');
+                const draw = this.drawnPrizes[index];
+                info.textContent = `Prize ${prize ? index + 1 : 0} of ${this.prizes.length}`;
                 currentPrize.textContent = prizeName;
                 currentPrize.hidden = !prizeName;
                 info.classList.toggle('has-prize', !!prizeName);
-                
-                if (index >= this.prizes.length) {
+
+                result.classList.toggle('show', !!draw && !this.isDrawing && !this.isRedrawing);
+                document.getElementById('winnerText').textContent = draw ? draw.winner.name : '';
+                document.getElementById('companyText').textContent = draw ? draw.winner.company : '';
+                document.getElementById('previousPrizeBtn').disabled = this.isDrawing || !this.prizes.length || index <= 0;
+                document.getElementById('nextPrizeBtn').disabled = this.isDrawing || !this.prizes.length || index >= this.prizes.length - 1;
+                document.getElementById('settingsToggle').disabled = this.isDrawing;
+
+                if (this.prizes.length && index >= this.prizes.length) {
                     info.innerHTML = '🎊 All Prizes Drawn! 🎊<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
                 }
             },
 
+            navigatePrize(offset) {
+                const index = this.currentDrawIndex + offset;
+                if (this.isDrawing || !this.prizes.length || index < 0 || index >= this.prizes.length) return;
+                this.currentDrawIndex = index;
+                this.updateDrawInfo();
+            },
+
             startDraw() {
                 if (this.isDrawing || document.getElementById('result').classList.contains('show') ||
-                    (!this.isRedrawing && this.drawnPrizes.length >= this.prizes.length)) return;
+                    !this.participants.length || !this.prizes[this.currentDrawIndex] ||
+                    (!this.isRedrawing && this.drawnPrizes[this.currentDrawIndex])) return;
                 
                 this.isDrawing = true;
                 document.getElementById('giftBox').classList.add('drawing');
                 document.getElementById('result').classList.remove('show');
+                this.updateDrawInfo();
                 
                 // Initialize and play drumroll during draw
                 try {
@@ -1304,7 +1341,7 @@
                 this.stopDrawMusic();
                 document.getElementById('giftBox').classList.remove('drawing');
                 
-                const index = this.drawnPrizes.length - (this.isRedrawing ? 1 : 0);
+                const index = this.currentDrawIndex;
                 const prize = this.prizes[index];
                 if (!prize) {
                     this.isDrawing = false;
@@ -1327,11 +1364,7 @@
                 
                 const winner = eligible[Math.floor(Math.random() * eligible.length)];
                 
-                if (this.isRedrawing) {
-                    this.drawnPrizes[index] = { prize, winner };
-                } else {
-                    this.drawnPrizes.push({ prize, winner });
-                }
+                this.drawnPrizes[index] = { prize, winner };
                 this.isRedrawing = false;
                 
                 document.getElementById('winnerText').textContent = winner.name;
@@ -1398,8 +1431,9 @@
                     return this.participants;
                 }
                 
-                const previousDraws = isRedraw ? this.drawnPrizes.slice(0, -1) : this.drawnPrizes;
-                const alreadyWon = previousDraws.map(d => d.winner.name);
+                const alreadyWon = this.drawnPrizes
+                    .filter((draw, index) => draw && (!isRedraw || index !== this.currentDrawIndex))
+                    .map(draw => draw.winner.name);
                 const eligibleCompanies = new Set(values.map(value => this.restrictionKey(value)));
                 return this.participants.filter(p => {
                     if (alreadyWon.includes(p.name)) return false;
@@ -1410,16 +1444,20 @@
             nextDraw() {
                 const result = document.getElementById('result');
                 if (this.isDrawing || !result.classList.contains('show')) return;
-                result.classList.remove('show');
-                this.updateDrawInfo();
-                if (this.drawnPrizes.length >= this.prizes.length) {
+                if (this.currentDrawIndex < this.prizes.length - 1) {
+                    this.navigatePrize(1);
+                } else if (this.prizes.every((prize, index) => !!this.drawnPrizes[index])) {
+                    this.currentDrawIndex = this.prizes.length;
+                    this.updateDrawInfo();
                     alert('All prizes have been drawn!');
+                } else {
+                    alert('This is the last prize. Use Previous Prize to return to skipped prizes.');
                 }
             },
 
             redraw() {
                 // Re-draw the same prize without marking previous winner
-                if (this.isDrawing || !this.drawnPrizes.length ||
+                if (this.isDrawing || !this.drawnPrizes[this.currentDrawIndex] ||
                     !document.getElementById('result').classList.contains('show')) return;
                 this.isRedrawing = true;
                 document.getElementById('result').classList.remove('show');
