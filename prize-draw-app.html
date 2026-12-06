@@ -736,6 +736,7 @@
             drawnPrizes: [],
             currentDrawIndex: 0,
             isDrawing: false,
+            isRedrawing: false,
             youtubePlayer: null,
             drawMusicPlayer: null,
             drawMusicReady: false,
@@ -920,6 +921,7 @@
                 
                 this.drawnPrizes = [];
                 this.currentDrawIndex = 0;
+                this.isRedrawing = false;
                 if (this.drawTimer !== null) {
                     clearTimeout(this.drawTimer);
                     this.drawTimer = null;
@@ -965,23 +967,24 @@
 
             updateDrawInfo() {
                 const info = document.getElementById('drawInfo');
-                const remaining = this.prizes.length - this.drawnPrizes.length;
-                const current = this.drawnPrizes.length + 1;
-                const prize = this.prizes[this.drawnPrizes.length];
+                const showingResult = document.getElementById('result').classList.contains('show');
+                const index = this.drawnPrizes.length - (showingResult || this.isRedrawing ? 1 : 0);
+                const prize = this.prizes[index];
                 const prizeName = prize && typeof prize.name === 'string' ? prize.name : '';
                 const currentPrize = document.getElementById('currentPrize');
-                info.textContent = `Prize ${current} of ${this.prizes.length}`;
+                info.textContent = `Prize ${index + 1} of ${this.prizes.length}`;
                 currentPrize.textContent = prizeName;
                 currentPrize.hidden = !prizeName;
                 info.classList.toggle('has-prize', !!prizeName);
                 
-                if (remaining === 0) {
+                if (index >= this.prizes.length) {
                     info.innerHTML = '🎊 All Prizes Drawn! 🎊<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
                 }
             },
 
             startDraw() {
-                if (this.isDrawing || this.drawnPrizes.length >= this.prizes.length) return;
+                if (this.isDrawing || document.getElementById('result').classList.contains('show') ||
+                    (!this.isRedrawing && this.drawnPrizes.length >= this.prizes.length)) return;
                 
                 this.isDrawing = true;
                 document.getElementById('giftBox').classList.add('drawing');
@@ -1035,27 +1038,39 @@
             },
 
             completeDraw() {
+                if (!this.isDrawing) return;
                 this.stopDrawMusic();
                 document.getElementById('giftBox').classList.remove('drawing');
                 
-                const prize = this.prizes[this.drawnPrizes.length];
+                const index = this.drawnPrizes.length - (this.isRedrawing ? 1 : 0);
+                const prize = this.prizes[index];
                 if (!prize) {
                     this.isDrawing = false;
+                    if (this.isRedrawing) document.getElementById('result').classList.add('show');
+                    this.isRedrawing = false;
                     this.updateUI();
                     alert('This prize is no longer available. Please check your settings.');
                     return;
                 }
-                const eligible = this.getEligibleParticipants(prize.restriction);
+                const eligible = this.getEligibleParticipants(prize.restriction, this.isRedrawing);
                 
                 if (eligible.length === 0) {
-                    alert('No eligible participants for this prize!');
                     this.isDrawing = false;
+                    if (this.isRedrawing) document.getElementById('result').classList.add('show');
+                    this.isRedrawing = false;
+                    this.updateDrawInfo();
+                    alert('No eligible participants for this prize!');
                     return;
                 }
                 
                 const winner = eligible[Math.floor(Math.random() * eligible.length)];
                 
-                this.drawnPrizes.push({ prize, winner });
+                if (this.isRedrawing) {
+                    this.drawnPrizes[index] = { prize, winner };
+                } else {
+                    this.drawnPrizes.push({ prize, winner });
+                }
+                this.isRedrawing = false;
                 
                 document.getElementById('prizeText').textContent = prize.name;
                 document.getElementById('winnerText').textContent = winner.name;
@@ -1116,12 +1131,13 @@
                 }
             },
 
-            getEligibleParticipants(restriction) {
+            getEligibleParticipants(restriction, isRedraw = false) {
                 if (!restriction) {
                     return this.participants;
                 }
                 
-                const alreadyWon = this.drawnPrizes.map(d => d.winner.name);
+                const previousDraws = isRedraw ? this.drawnPrizes.slice(0, -1) : this.drawnPrizes;
+                const alreadyWon = previousDraws.map(d => d.winner.name);
                 return this.participants.filter(p => {
                     if (alreadyWon.includes(p.name)) return false;
                     return p.company.toLowerCase().includes(restriction.toLowerCase()) || 
@@ -1130,18 +1146,20 @@
             },
 
             nextDraw() {
-                if (this.drawnPrizes.length < this.prizes.length) {
-                    document.getElementById('result').classList.remove('show');
-                    this.updateDrawInfo();
-                } else {
+                const result = document.getElementById('result');
+                if (this.isDrawing || !result.classList.contains('show')) return;
+                result.classList.remove('show');
+                this.updateDrawInfo();
+                if (this.drawnPrizes.length >= this.prizes.length) {
                     alert('All prizes have been drawn!');
                 }
             },
 
             redraw() {
                 // Re-draw the same prize without marking previous winner
-                if (this.isDrawing || !this.drawnPrizes.length) return;
-                this.drawnPrizes.pop();
+                if (this.isDrawing || !this.drawnPrizes.length ||
+                    !document.getElementById('result').classList.contains('show')) return;
+                this.isRedrawing = true;
                 document.getElementById('result').classList.remove('show');
                 this.updateDrawInfo();
                 this.startDraw();
