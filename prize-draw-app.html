@@ -25,6 +25,11 @@
             position: relative;
         }
 
+        body.settings-open {
+            align-items: flex-start;
+            overflow-y: scroll;
+        }
+
         body::before {
             content: '';
             position: fixed;
@@ -716,6 +721,7 @@
                         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
                         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
                         document.getElementById('settingsToggle').classList.remove('active');
+                        document.body.classList.remove('settings-open');
                         e.target.classList.add('active');
                         const pageName = e.target.dataset.page;
                         document.getElementById(pageName).classList.add('active');
@@ -727,6 +733,7 @@
                     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
                     document.getElementById('settingsToggle').classList.add('active');
                     document.getElementById('settings').classList.add('active');
+                    document.body.classList.add('settings-open');
                 });
 
                 document.getElementById('giftBox').addEventListener('click', () => this.startDraw());
