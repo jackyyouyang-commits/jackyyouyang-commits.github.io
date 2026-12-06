@@ -217,6 +217,42 @@
             background: #ff5252;
         }
 
+        .item-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .item-editor {
+            width: 100%;
+        }
+
+        .item-editor label {
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .eligibility-options {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            margin: 10px 0;
+            padding: 10px;
+        }
+
+        .eligibility-options label {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            margin-right: 16px;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .eligibility-options input {
+            width: 20px;
+            height: 20px;
+        }
+
         /* Main Draw Page */
         .draw-container {
             text-align: center;
@@ -735,9 +771,9 @@
                     <h2>Add Prizes Manually</h2>
                     <div class="input-group">
                         <input type="text" id="prizeName" placeholder="Enter prize name (e.g., Prize 1)">
-                        <input type="text" id="prizeRestriction" placeholder="Enter company restriction (e.g., PrimeFlight Only, or leave blank for all)">
                         <button onclick="app.addPrize()">Add Prize</button>
                     </div>
+                    <fieldset class="eligibility-options" id="newPrizeEligibility"></fieldset>
                     <div id="prizesList"></div>
                 </div>
 
@@ -762,11 +798,14 @@
             drawTimer: null,
             musicReady: false,
             musicPlaying: false,
+            editingParticipant: null,
+            editingPrize: null,
 
             init() {
                 this.loadSettings();
                 this.setupEventListeners();
                 this.setupMusicToggle();
+                this.updateNewPrizeEligibility();
                 this.updateUI();
             },
 
@@ -856,7 +895,7 @@
                         const activeInput = document.activeElement;
                         if (activeInput.id === 'participantName' || activeInput.id === 'participantCompany') {
                             this.addParticipant();
-                        } else if (activeInput.id === 'prizeName' || activeInput.id === 'prizeRestriction') {
+                        } else if (activeInput.id === 'prizeName') {
                             this.addPrize();
                         }
                     }
@@ -876,54 +915,258 @@
                 document.getElementById('participantName').value = '';
                 document.getElementById('participantCompany').value = '';
                 this.updateParticipantsList();
+                this.updateNewPrizeEligibility();
+                this.updatePrizesList();
             },
 
             addPrize() {
                 const name = document.getElementById('prizeName').value.trim();
-                const restriction = document.getElementById('prizeRestriction').value.trim();
                 
                 if (!name) {
                     alert('Please enter a prize name');
                     return;
                 }
+                const restriction = this.selectedRestriction(document.getElementById('newPrizeEligibility'));
+                if (restriction === null) return;
                 
                 this.prizes.push({ name, restriction });
                 document.getElementById('prizeName').value = '';
-                document.getElementById('prizeRestriction').value = '';
+                this.renderEligibility(document.getElementById('newPrizeEligibility'), '');
                 this.updatePrizesList();
+            },
+
+            escapeHtml(value) {
+                return String(value).replace(/[&<>"']/g, char => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                })[char]);
+            },
+
+            companyKey(value) {
+                const key = String(value).trim().replace(/\s+/g, ' ').toLowerCase();
+                if (key === 'primeflight' || key === 'prime flight' || key === 'primeflight / csa') {
+                    return 'primeflight';
+                }
+                return key;
+            },
+
+            companyOptions() {
+                const options = ['PrimeFlight', 'PPL', 'Cathay Pacific'];
+                const keys = new Set(options.map(company => this.companyKey(company)));
+                this.participants.forEach(participant => {
+                    const company = String(participant.company || '').trim();
+                    const key = this.companyKey(company);
+                    if (key && !keys.has(key)) {
+                        keys.add(key);
+                        options.push(company);
+                    }
+                });
+                return options;
+            },
+
+            restrictionValues(restriction) {
+                if (restriction === undefined || restriction === null || restriction === '') return [];
+                if (Array.isArray(restriction)) {
+                    return restriction.length ? restriction.map(String) : ['[]'];
+                }
+                const value = String(restriction).trim();
+                if (!value || /^(all|all eligible)$/i.test(value)) return [];
+                if (value.startsWith('[')) {
+                    try {
+                        const parsed = JSON.parse(value);
+                        if (Array.isArray(parsed) && parsed.length && parsed.every(item => typeof item === 'string' && item.trim())) {
+                            return parsed;
+                        }
+                    } catch (error) {
+                        // Keep unrecognized legacy values restricted and visible.
+                    }
+                }
+                return [value];
+            },
+
+            restrictionKey(value) {
+                const options = this.companyOptions();
+                const key = this.companyKey(value);
+                if (options.some(option => this.companyKey(option) === key)) return key;
+                const withoutOnly = String(value).trim().replace(/\s+only$/i, '');
+                const strippedKey = this.companyKey(withoutOnly);
+                return options.some(option => this.companyKey(option) === strippedKey) ? strippedKey : key;
+            },
+
+            renderEligibility(fieldset, restriction) {
+                const values = this.restrictionValues(restriction);
+                const options = this.companyOptions();
+                const optionKeys = new Set(options.map(option => this.companyKey(option)));
+                const selectedKeys = new Set(values.map(value => this.restrictionKey(value)));
+                const unknown = values.filter(value => !optionKeys.has(this.restrictionKey(value)));
+                fieldset.innerHTML = '<legend>Eligible companies</legend>' +
+                    `<label><input type="checkbox" value="" ${values.length === 0 ? 'checked' : ''} onchange="app.changeEligibility(this)"> All</label>` +
+                    options.map(option => `<label><input type="checkbox" value="${this.escapeHtml(option)}" ${selectedKeys.has(this.companyKey(option)) ? 'checked' : ''} onchange="app.changeEligibility(this)"> ${this.escapeHtml(option)}${['primeflight', 'ppl'].includes(this.companyKey(option)) ? ' only' : ''}</label>`).join('') +
+                    unknown.map(value => `<label><input type="checkbox" value="${this.escapeHtml(value)}" checked onchange="app.changeEligibility(this)"> Unrecognized restriction: ${this.escapeHtml(value)}</label>`).join('');
+            },
+
+            changeEligibility(input) {
+                const boxes = Array.from(input.closest('fieldset').querySelectorAll('input[type="checkbox"]'));
+                if (input.checked) {
+                    if (input.value === '') boxes.slice(1).forEach(box => { box.checked = false; });
+                    else boxes[0].checked = false;
+                }
+            },
+
+            selectedRestriction(fieldset) {
+                const selected = Array.from(fieldset.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value);
+                if (!selected.length) {
+                    alert('Select All or at least one eligible company.');
+                    return null;
+                }
+                if (selected[0] === '') return '';
+                return selected.length === 1 && !/^(all|all eligible)$/i.test(selected[0]) && !selected[0].startsWith('[')
+                    ? selected[0] : JSON.stringify(selected);
+            },
+
+            updateNewPrizeEligibility() {
+                const fieldset = document.getElementById('newPrizeEligibility');
+                const checked = Array.from(fieldset.querySelectorAll('input[type="checkbox"]:checked')).map(input => input.value);
+                const hasOptions = fieldset.querySelector('input[type="checkbox"]');
+                if (hasOptions && !checked.length) {
+                    this.renderEligibility(fieldset, '');
+                    fieldset.querySelector('input').checked = false;
+                } else {
+                    this.renderEligibility(fieldset, checked.length && checked[0] !== '' ? checked : '');
+                }
             },
 
             updateParticipantsList() {
                 const list = document.getElementById('participantsList');
-                list.innerHTML = this.participants.map((p, i) => `
+                list.innerHTML = this.participants.map((p, i) => this.editingParticipant === i ? `
                     <div class="participant-item">
-                        <span><strong>${p.name}</strong> - ${p.company}</span>
-                        <button class="delete-btn" onclick="app.removeParticipant(${i})">Delete</button>
+                        <div class="item-editor">
+                            <label>Name <input type="text" id="editParticipantName" value="${this.escapeHtml(p.name)}"></label>
+                            <label>Company <input type="text" id="editParticipantCompany" value="${this.escapeHtml(p.company)}"></label>
+                            <div class="item-actions">
+                                <button onclick="app.saveParticipantEdit(${i})">Save</button>
+                                <button onclick="app.cancelParticipantEdit()">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="participant-item">
+                        <span><strong>${this.escapeHtml(p.name)}</strong> - ${this.escapeHtml(p.company)}</span>
+                        <div class="item-actions">
+                            <button onclick="app.editParticipant(${i})" aria-label="Edit participant ${this.escapeHtml(p.name)}">Edit</button>
+                            <button class="delete-btn" onclick="app.removeParticipant(${i})" aria-label="Delete participant ${this.escapeHtml(p.name)}">Delete</button>
+                        </div>
                     </div>
                 `).join('');
             },
 
             updatePrizesList() {
                 const list = document.getElementById('prizesList');
-                list.innerHTML = this.prizes.map((p, i) => `
+                const oldEditor = document.getElementById('editPrizeEligibility');
+                const preserveEdit = oldEditor && Number(oldEditor.dataset.index) === this.editingPrize;
+                const selected = preserveEdit
+                    ? Array.from(oldEditor.querySelectorAll('input:checked')).map(input => input.value) : null;
+                list.innerHTML = this.prizes.map((p, i) => this.editingPrize === i ? `
                     <div class="prize-item">
-                        <span><strong>${p.name}</strong> ${p.restriction ? `- ${p.restriction}` : '- All eligible'}</span>
-                        <button class="delete-btn" onclick="app.removePrize(${i})">Delete</button>
+                        <div class="item-editor">
+                            <strong>${this.escapeHtml(p.name)}</strong>
+                            <fieldset class="eligibility-options" id="editPrizeEligibility" data-index="${i}"></fieldset>
+                            <div class="item-actions">
+                                <button onclick="app.savePrizeEdit(${i})">Save</button>
+                                <button onclick="app.cancelPrizeEdit()">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="prize-item">
+                        <span><strong>${this.escapeHtml(p.name)}</strong> - ${this.escapeHtml(this.restrictionDescription(p.restriction))}</span>
+                        <div class="item-actions">
+                            <button onclick="app.editPrize(${i})" aria-label="Edit eligibility for ${this.escapeHtml(p.name)}">Edit</button>
+                            <button class="delete-btn" onclick="app.removePrize(${i})" aria-label="Delete prize ${this.escapeHtml(p.name)}">Delete</button>
+                        </div>
                     </div>
                 `).join('');
+                if (this.editingPrize !== null && this.prizes[this.editingPrize]) {
+                    const editor = document.getElementById('editPrizeEligibility');
+                    this.renderEligibility(editor, selected ? (selected.length && selected[0] !== '' ? selected : '') : this.prizes[this.editingPrize].restriction);
+                    if (selected && !selected.length) editor.querySelector('input').checked = false;
+                }
+            },
+
+            restrictionDescription(restriction) {
+                const values = this.restrictionValues(restriction);
+                if (!values.length) return 'All eligible';
+                const keys = new Set(this.companyOptions().map(option => this.companyKey(option)));
+                return values.map(value => keys.has(this.restrictionKey(value)) ? value : `Unrecognized restriction: ${value}`).join(', ');
+            },
+
+            editParticipant(index) {
+                this.editingParticipant = index;
+                this.updateParticipantsList();
+                document.getElementById('editParticipantName').focus();
+            },
+
+            cancelParticipantEdit() {
+                this.editingParticipant = null;
+                this.updateParticipantsList();
+            },
+
+            saveParticipantEdit(index) {
+                const name = document.getElementById('editParticipantName').value.trim();
+                const company = document.getElementById('editParticipantCompany').value.trim();
+                if (!name || !company) {
+                    alert('Please fill in both fields');
+                    return;
+                }
+                this.participants[index] = { ...this.participants[index], name, company };
+                this.editingParticipant = null;
+                this.updateParticipantsList();
+                this.updateNewPrizeEligibility();
+                this.updatePrizesList();
+            },
+
+            editPrize(index) {
+                this.editingPrize = index;
+                this.updatePrizesList();
+                document.querySelector('#editPrizeEligibility input').focus();
+            },
+
+            cancelPrizeEdit() {
+                this.editingPrize = null;
+                this.updatePrizesList();
+            },
+
+            savePrizeEdit(index) {
+                const restriction = this.selectedRestriction(document.getElementById('editPrizeEligibility'));
+                if (restriction === null) return;
+                const original = this.prizes[index].restriction;
+                const originalKeys = new Set(this.restrictionValues(original).map(value => this.restrictionKey(value)));
+                const selectedKeys = new Set(this.restrictionValues(restriction).map(value => this.restrictionKey(value)));
+                if (originalKeys.size !== selectedKeys.size || [...originalKeys].some(key => !selectedKeys.has(key))) {
+                    this.prizes[index].restriction = restriction;
+                }
+                this.editingPrize = null;
+                this.updatePrizesList();
             },
 
             removeParticipant(index) {
                 this.participants.splice(index, 1);
+                this.editingParticipant = null;
                 this.updateParticipantsList();
+                this.updateNewPrizeEligibility();
+                this.updatePrizesList();
             },
 
             removePrize(index) {
                 this.prizes.splice(index, 1);
+                this.editingPrize = null;
                 this.updatePrizesList();
             },
 
             saveSettings() {
+                if (this.editingParticipant !== null || this.editingPrize !== null) {
+                    alert('Save or cancel the open edit before starting the draw.');
+                    return;
+                }
                 if (this.participants.length === 0) {
                     alert('Please add at least one participant');
                     return;
@@ -1150,16 +1393,17 @@
             },
 
             getEligibleParticipants(restriction, isRedraw = false) {
-                if (!restriction) {
+                const values = this.restrictionValues(restriction);
+                if (!values.length && !Array.isArray(restriction)) {
                     return this.participants;
                 }
                 
                 const previousDraws = isRedraw ? this.drawnPrizes.slice(0, -1) : this.drawnPrizes;
                 const alreadyWon = previousDraws.map(d => d.winner.name);
+                const eligibleCompanies = new Set(values.map(value => this.restrictionKey(value)));
                 return this.participants.filter(p => {
                     if (alreadyWon.includes(p.name)) return false;
-                    return p.company.toLowerCase().includes(restriction.toLowerCase()) || 
-                           restriction.toLowerCase().includes(p.company.toLowerCase());
+                    return eligibleCompanies.has(this.companyKey(p.company));
                 });
             },
 
@@ -1229,7 +1473,10 @@
                         }
 
                         this.participants = participants;
+                        this.editingParticipant = null;
                         this.updateParticipantsList();
+                        this.updateNewPrizeEligibility();
+                        this.updatePrizesList();
                         fileInput.value = '';
                         alert(`✅ Imported ${this.participants.length} participants!`);
                     } catch (error) {
@@ -1293,6 +1540,7 @@
                         }
 
                         this.prizes = prizes;
+                        this.editingPrize = null;
                         this.updatePrizesList();
                         fileInput.value = '';
                         alert(`✅ Imported ${this.prizes.length} prizes!`);
