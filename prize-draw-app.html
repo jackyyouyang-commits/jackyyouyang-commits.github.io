@@ -229,6 +229,18 @@
             font-weight: 600;
         }
 
+        .draw-info.has-prize {
+            margin-bottom: 5px;
+        }
+
+        .current-prize {
+            color: #007662;
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 30px;
+            overflow-wrap: anywhere;
+        }
+
         .gift-box {
             display: block;
             width: 220px;
@@ -593,6 +605,7 @@
             <div class="page active" id="draw">
                 <div class="draw-container">
                     <div class="draw-info" id="drawInfo">Prize 1 of ?</div>
+                    <div class="current-prize" id="currentPrize" hidden></div>
                     
                     <div id="emptyState" class="empty-state">
                         <p>👉 Please configure participants and prizes in settings first! 👈</p>
@@ -944,6 +957,9 @@
                 } else {
                     drawContent.style.display = 'none';
                     emptyState.style.display = 'block';
+                    document.getElementById('currentPrize').textContent = '';
+                    document.getElementById('currentPrize').hidden = true;
+                    document.getElementById('drawInfo').classList.remove('has-prize');
                 }
             },
 
@@ -951,7 +967,13 @@
                 const info = document.getElementById('drawInfo');
                 const remaining = this.prizes.length - this.drawnPrizes.length;
                 const current = this.drawnPrizes.length + 1;
+                const prize = this.prizes[this.drawnPrizes.length];
+                const prizeName = prize && typeof prize.name === 'string' ? prize.name : '';
+                const currentPrize = document.getElementById('currentPrize');
                 info.textContent = `Prize ${current} of ${this.prizes.length}`;
+                currentPrize.textContent = prizeName;
+                currentPrize.hidden = !prizeName;
+                info.classList.toggle('has-prize', !!prizeName);
                 
                 if (remaining === 0) {
                     info.innerHTML = '🎊 All Prizes Drawn! 🎊<br><small style="font-size: 0.6em;">Refresh page to restart</small>';
@@ -1017,6 +1039,12 @@
                 document.getElementById('giftBox').classList.remove('drawing');
                 
                 const prize = this.prizes[this.drawnPrizes.length];
+                if (!prize) {
+                    this.isDrawing = false;
+                    this.updateUI();
+                    alert('This prize is no longer available. Please check your settings.');
+                    return;
+                }
                 const eligible = this.getEligibleParticipants(prize.restriction);
                 
                 if (eligible.length === 0) {
@@ -1115,6 +1143,7 @@
                 if (this.isDrawing || !this.drawnPrizes.length) return;
                 this.drawnPrizes.pop();
                 document.getElementById('result').classList.remove('show');
+                this.updateDrawInfo();
                 this.startDraw();
             },
 
