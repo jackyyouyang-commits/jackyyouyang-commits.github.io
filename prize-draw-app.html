@@ -273,19 +273,42 @@
         }
 
         .gift-box.drawing {
-            animation: shake 0.5s infinite;
+            animation: shake 0.7s ease-in-out infinite;
             cursor: not-allowed;
         }
 
         @keyframes shake {
-            0%, 100% { transform: rotate(-2deg) translateX(-5px); }
-            50% { transform: rotate(2deg) translateX(5px); }
+            0%, 100% { transform: translate(0, 0) rotate(0) scale(1); }
+            15% { transform: translate(-12px, -4px) rotate(-9deg) scale(1.03); }
+            35% { transform: translate(12px, -10px) rotate(9deg) scale(1.05); }
+            55% { transform: translate(-10px, -5px) rotate(-7deg) scale(1.03); }
+            75% { transform: translate(10px, -9px) rotate(7deg) scale(1.05); }
         }
 
         .gift-box svg {
             width: 100%;
             height: 100%;
             filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
+        }
+
+        .gift-box.drawing svg {
+            animation: gift-glow 0.7s ease-in-out infinite alternate;
+        }
+
+        @keyframes gift-glow {
+            from { filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2)); }
+            to { filter: drop-shadow(0 10px 22px rgba(255, 190, 0, 0.65)); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .gift-box {
+                transition: none;
+            }
+
+            .gift-box.drawing,
+            .gift-box.drawing svg {
+                animation: none;
+            }
         }
 
         .result {
