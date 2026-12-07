@@ -857,7 +857,7 @@
                 this.youtubePlayer = new YT.Player('youtubePlayer', {
                     height: '0',
                     width: '0',
-                    videoId: 'KStq-LNmar0', // Upbeat Christmas Playlist
+                    videoId: '2jIDe90AJI8', // Song of Cathay Reimagined, Christmas version
                     events: {
                         'onReady': (event) => {
                             this.musicReady = true;
@@ -871,7 +871,7 @@
                                 this.musicPlaying = false;
                                 document.getElementById('musicToggle').classList.remove('playing');
                             }
-                            // Loop the playlist
+                            // Loop the song
                             if (event.data === YT.PlayerState.ENDED) {
                                 event.target.playVideo();
                             }
