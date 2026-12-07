@@ -32,7 +32,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=3"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -46,8 +46,7 @@
         assert(get('settingsToggle').disabled, 'settings disabled until initialization');
         get('syncEmpty').click(); await tick();
         assert(get('syncGate').hidden, 'empty shared draw initialized');
-        assert(!get('syncStatus') && get('settings').contains(get('syncRefresh')) &&
-            get('syncRefresh').textContent === 'Sync: Synced', 'settings show sync status on the button');
+        assert(!get('syncRefresh') && !get('syncStatus'), 'sync button and status are not displayed');
         get('settingsToggle').click();
         get('participantName').value = 'Synthetic A';
         get('participantCompany').value = 'PPL';

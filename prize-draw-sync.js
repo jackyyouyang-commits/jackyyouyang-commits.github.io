@@ -3,7 +3,7 @@ const prizeDrawSync = (() => {
     const url = 'https://uawjpdaaxewssdtfnadj.supabase.co';
     const key = 'sb_publishable_ChZAfDbXzfEy75ABFVn1iA_dHfkArP8';
     let app, client, version = null, baseline = null, busy = false;
-    let polling = false, syncState = 'Connecting';
+    let polling = false;
     const $ = id => document.getElementById(id);
     const copy = value => JSON.parse(JSON.stringify(value));
     const message = (id, text) => { $(id).textContent = text; };
@@ -34,12 +34,6 @@ const prizeDrawSync = (() => {
     function dirty() {
         return baseline !== null && (app.editingParticipant !== null || app.editingPrize !== null ||
             JSON.stringify(current()) !== JSON.stringify(baseline));
-    }
-
-    function showSyncState(state) {
-        syncState = state;
-        const label = state === 'Synced' && dirty() ? 'Unsaved changes' : state;
-        $('syncRefresh').textContent = 'Sync: ' + label;
     }
 
     function apply(row) {
@@ -73,8 +67,7 @@ const prizeDrawSync = (() => {
 
     function setBusy(value) {
         busy = value;
-        if (value) showSyncState('Syncing');
-        document.querySelectorAll('#settings input, #settings select, #settings button, #syncRefresh, #syncRetry, #syncMigrate, #syncEmpty').forEach(el => {
+        document.querySelectorAll('#settings input, #settings select, #settings button, #syncRetry, #syncMigrate, #syncEmpty').forEach(el => {
             if (value) {
                 el.dataset.syncDisabled = el.disabled ? '1' : '0';
                 el.disabled = true;
@@ -94,11 +87,18 @@ const prizeDrawSync = (() => {
         const row = await rpc('public_prize_draw_save', { p_expected_version: version, p_state: state });
         if (!row) throw new Error('The server did not confirm the save.');
         apply(row);
-        showSyncState('Synced');
+        $('syncGate').hidden = true;
+        $('syncRetry').hidden = true;
     }
 
     function errorText(error) {
         return (error && error.message) || 'Unknown connection error';
+    }
+
+    function showSyncFailure(text) {
+        message('syncGateStatus', text);
+        $('syncGate').hidden = false;
+        $('syncRetry').hidden = false;
     }
 
     async function openShared() {
@@ -106,12 +106,10 @@ const prizeDrawSync = (() => {
         if (row) {
             apply(row);
             $('syncGate').hidden = true;
-            showSyncState('Synced');
         } else {
             $('syncGate').hidden = false;
             $('syncInitialize').hidden = false;
             message('syncGateStatus', '');
-            showSyncState('Setup required');
         }
     }
 
@@ -123,9 +121,7 @@ const prizeDrawSync = (() => {
             if (!row) throw new Error('The server did not confirm initialization.');
             apply(row);
             $('syncGate').hidden = true;
-            showSyncState('Synced');
         } catch (error) {
-            showSyncState('Failed');
             message('syncGateStatus', 'Could not initialize: ' + errorText(error) +
                 ' If someone else initialized the draw, use Retry connection to inspect it.');
             $('syncRetry').hidden = false;
@@ -144,12 +140,8 @@ const prizeDrawSync = (() => {
             apply(row);
             $('syncGate').hidden = true;
             $('syncRetry').hidden = true;
-            showSyncState('Synced');
         } catch (error) {
-            showSyncState('Failed');
-            message('syncGateStatus', 'Refresh failed: ' + errorText(error));
-            $('syncGate').hidden = false;
-            $('syncRetry').hidden = false;
+            showSyncFailure('Refresh failed: ' + errorText(error));
         } finally {
             setBusy(false);
         }
@@ -167,14 +159,8 @@ const prizeDrawSync = (() => {
                 Number(row.version) > version) {
                 apply(row);
             }
-            if (!busy && !app.isDrawing && !$('settings').classList.contains('active') && !dirty()) {
-                showSyncState('Synced');
-            }
         } catch (error) {
-            showSyncState('Failed');
-            message('syncGateStatus', 'Sync failed: ' + errorText(error));
-            $('syncGate').hidden = false;
-            $('syncRetry').hidden = false;
+            showSyncFailure('Sync failed: ' + errorText(error));
         } finally {
             polling = false;
         }
@@ -211,8 +197,8 @@ const prizeDrawSync = (() => {
                 await save(state);
                 saved = true;
             } catch (error) {
-                showSyncState('Failed');
-                alert('Settings were not saved: ' + errorText(error) + '. Your edits remain on this page. Refresh only after deciding to discard them.');
+                showSyncFailure('Settings were not saved: ' + errorText(error) + '. Your edits remain on this page. Use Retry connection only after deciding to discard them.');
+                alert('Settings were not saved: ' + errorText(error) + '. Your edits remain on this page.');
             } finally { setBusy(false); }
             if (saved) document.querySelector('.nav-btn[data-page="draw"]').click();
         };
@@ -223,7 +209,10 @@ const prizeDrawSync = (() => {
             state.currentDrawIndex = index;
             setBusy(true);
             try { await save(state); }
-            catch (error) { showSyncState('Failed'); alert('Navigation was not saved: ' + errorText(error) + '. Refresh the shared draw.'); }
+            catch (error) {
+                showSyncFailure('Navigation was not saved: ' + errorText(error) + '. Use Retry connection to reload the shared draw.');
+                alert('Navigation was not saved: ' + errorText(error));
+            }
             finally { setBusy(false); }
         };
         app.nextDraw = async function () {
@@ -235,7 +224,10 @@ const prizeDrawSync = (() => {
                 state.currentDrawIndex = this.prizes.length;
                 setBusy(true);
                 try { await save(state); alert('All prizes have been drawn!'); }
-                catch (error) { showSyncState('Failed'); alert('Progress was not saved: ' + errorText(error) + '. Refresh the shared draw.'); }
+                catch (error) {
+                    showSyncFailure('Progress was not saved: ' + errorText(error) + '. Use Retry connection to reload the shared draw.');
+                    alert('Progress was not saved: ' + errorText(error));
+                }
                 finally { setBusy(false); }
             } else {
                 alert('This is the last prize. Use Previous Prize to return to skipped prizes.');
@@ -263,7 +255,7 @@ const prizeDrawSync = (() => {
                 this.createFallingRibbons();
                 if ($('draw').classList.contains('active')) $('result').scrollIntoView({ block: 'nearest' });
             } catch (error) {
-                showSyncState('Failed');
+                showSyncFailure('The draw was not confirmed: ' + errorText(error) + '. Use Retry connection to inspect the shared result.');
                 alert('The draw was not confirmed: ' + errorText(error) +
                     '. Refresh to inspect the shared result before trying again.');
             } finally {
@@ -306,7 +298,6 @@ const prizeDrawSync = (() => {
             message('syncGateStatus', 'Connecting...');
             await openShared();
         } catch (error) {
-            showSyncState('Failed');
             message('syncGateStatus', 'Connection failed: ' + errorText(error));
             $('syncGate').hidden = false;
             $('syncRetry').hidden = false;
@@ -332,9 +323,7 @@ const prizeDrawSync = (() => {
         $('syncEmpty').addEventListener('click', () => {
             if (confirm('Create an empty shared draw? This will not delete the browser’s saved settings.')) initialize(emptyState());
         });
-        $('syncRefresh').addEventListener('click', refresh);
         setInterval(poll, 5000);
-        setInterval(() => showSyncState(syncState), 1000);
         connect();
     }
 
