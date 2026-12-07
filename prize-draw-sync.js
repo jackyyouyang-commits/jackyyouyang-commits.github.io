@@ -184,9 +184,11 @@ const prizeDrawSync = (() => {
                 alert('Save or cancel the open edit before starting the draw.'); return;
             }
             if (!this.participants.length || !this.prizes.length) {
-                alert('Please add at least one participant and one prize.'); return;
-            }
-            if (baseline.drawnPrizes.some(Boolean) &&
+                if (!confirm('Save these settings with no ' +
+                    (!this.participants.length && !this.prizes.length ? 'participants or prizes' :
+                        !this.participants.length ? 'participants' : 'prizes') +
+                    '? This updates the shared draw for everyone and resets its results. The draw cannot start until both lists have entries.')) return;
+            } else if (baseline.drawnPrizes.some(Boolean) &&
                 !confirm('Saving settings resets the shared draw results for everyone. Continue?')) return;
             const state = current();
             state.drawnPrizes = [];

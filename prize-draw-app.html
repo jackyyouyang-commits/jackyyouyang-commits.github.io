@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="prize-draw-sync.js?v=4"></script>
+    <script src="prize-draw-sync.js?v=5"></script>
     <style>
         * {
             margin: 0;
@@ -154,6 +154,23 @@
             font-size: 1.5em;
             padding-bottom: 10px;
             border-bottom: 3px solid #007662;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #007662;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+            padding: 0;
+            border: 0;
         }
 
         .input-group {
@@ -794,7 +811,10 @@
                 </div>
 
                 <div class="settings-section">
-                    <h2>Add Participants Manually</h2>
+                    <div class="section-heading">
+                        <h2>Add Participants Manually</h2>
+                        <button class="delete-btn" type="button" aria-label="Remove all participants" onclick="app.removeAllParticipants()">Remove All</button>
+                    </div>
                     <div class="input-group">
                         <input type="text" id="participantName" placeholder="Enter name (e.g., Owen)">
                         <input type="text" id="participantCompany" placeholder="Enter company/position (e.g., PrimeFlight)">
@@ -813,7 +833,10 @@
                 </div>
 
                 <div class="settings-section">
-                    <h2>Add Prizes Manually</h2>
+                    <div class="section-heading">
+                        <h2>Add Prizes Manually</h2>
+                        <button class="delete-btn" type="button" aria-label="Remove all prizes" onclick="app.removeAllPrizes()">Remove All</button>
+                    </div>
                     <div class="input-group">
                         <input type="text" id="prizeName" placeholder="Enter prize name (e.g., Prize 1)">
                         <button onclick="app.addPrize()">Add Prize</button>
@@ -1219,11 +1242,31 @@
                 this.updatePrizesList();
             },
 
+            removeAllParticipants() {
+                if (!this.participants.length ||
+                    !confirm('Remove all participants from these settings? Changes are shared only after Save & Start, which resets draw results.')) return;
+                this.participants = [];
+                this.editingParticipant = null;
+                this.updateParticipantsList();
+                this.updateNewPrizeEligibility();
+                this.updatePrizesList();
+            },
+
             removePrize(index) {
                 this.prizes.splice(index, 1);
                 this.drawnPrizes.splice(index, 1);
                 if (index < this.currentDrawIndex) this.currentDrawIndex--;
                 this.currentDrawIndex = Math.max(0, Math.min(this.currentDrawIndex, this.prizes.length - 1));
+                this.editingPrize = null;
+                this.updatePrizesList();
+            },
+
+            removeAllPrizes() {
+                if (!this.prizes.length ||
+                    !confirm('Remove all prizes from these settings? Changes are shared only after Save & Start, which resets draw results.')) return;
+                this.prizes = [];
+                this.drawnPrizes = [];
+                this.currentDrawIndex = 0;
                 this.editingPrize = null;
                 this.updatePrizesList();
             },

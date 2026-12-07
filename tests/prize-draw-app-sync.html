@@ -32,7 +32,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=4"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=5"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -117,7 +117,31 @@
         await app.nextDraw();
         assert(!get('result').open && app.currentDrawIndex === 1, 'next prize closes modal and advances');
         assert(!get('syncGate').hidden === false, 'draw remains visible');
-        output.textContent = 'PASS: actual app settings, eligibility, modal, redraw, and next prize';
+        get('settingsToggle').click();
+        const participantsButton = doc.querySelector('[aria-label="Remove all participants"]');
+        const prizesButton = doc.querySelector('[aria-label="Remove all prizes"]');
+        win.confirm = () => false;
+        participantsButton.click();
+        prizesButton.click();
+        assert(app.participants.length === 2 && app.prizes.length === 2, 'cancel leaves both lists intact');
+        win.confirm = () => true;
+        participantsButton.click();
+        assert(app.participants.length === 0 && app.prizes.length === 2, 'remove all participants changes only participants');
+        assert(win.syntheticServer.state.participants.length === 2, 'remove all does not immediately modify shared data');
+        win.confirm = () => false;
+        await app.saveSettings();
+        assert(win.syntheticServer.state.participants.length === 2, 'cancelling empty save preserves shared data');
+        win.confirm = () => true;
+        await app.saveSettings();
+        assert(win.syntheticServer.state.participants.length === 0 && win.syntheticServer.state.prizes.length === 2 &&
+            win.syntheticServer.state.drawnPrizes.length === 0, 'confirmed empty participant list is persisted and results reset');
+        get('settingsToggle').click();
+        prizesButton.click();
+        assert(app.prizes.length === 0 && app.currentDrawIndex === 0, 'remove all prizes clears prize progress in draft');
+        assert(win.syntheticServer.state.prizes.length === 2, 'removing prizes does not immediately modify shared data');
+        await app.saveSettings();
+        assert(win.syntheticServer.state.prizes.length === 0, 'confirmed empty prize list is persisted');
+        output.textContent = 'PASS: prize settings, modal, draw, and confirmed remove-all actions';
     } catch (error) {
         output.textContent = 'FAIL: ' + (error.stack || error.message);
     }

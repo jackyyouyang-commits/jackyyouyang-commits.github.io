@@ -38,6 +38,8 @@ browser's saved settings. Back up remote state before making changes.
 Saving settings resets the shared results after confirmation. A write requires
 the current server version; on a conflict, refresh and reconcile rather than
 retrying blindly. Offline edits and failed saves are not automatically saved.
+Remove All changes only the current settings draft; Save & Start confirms and
+shares an empty list. A draw cannot start without participants and prizes.
 The server validates the basic state shape, not the business meaning of each
 entry.
 
