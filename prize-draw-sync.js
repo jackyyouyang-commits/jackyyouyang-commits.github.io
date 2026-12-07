@@ -76,7 +76,10 @@ const prizeDrawSync = (() => {
                 delete el.dataset.syncDisabled;
             }
         });
-        if (!value) app.updateDrawInfo();
+        if (!value) {
+            app.updateDrawInfo();
+            if (version === null) $('settingsToggle').disabled = true;
+        }
     }
 
     async function save(state) {
@@ -100,6 +103,7 @@ const prizeDrawSync = (() => {
         } else {
             $('syncInitialize').hidden = false;
             message('syncGateStatus', '');
+            message('syncStatus', 'Choose how to start the shared draw.');
         }
     }
 
@@ -250,7 +254,7 @@ const prizeDrawSync = (() => {
         document.addEventListener('click', event => {
             const nav = event.target.closest('.nav-btn, #settingsToggle');
             if (!nav) return;
-            if (busy || app.isDrawing) {
+            if (busy || app.isDrawing || (version === null && nav.id === 'settingsToggle')) {
                 event.preventDefault(); event.stopImmediatePropagation(); return;
             }
             if (nav.classList.contains('nav-btn') && $('settings').classList.contains('active') && dirty()) {
@@ -282,6 +286,7 @@ const prizeDrawSync = (() => {
             await openShared();
         } catch (error) {
             message('syncGateStatus', 'Connection failed: ' + errorText(error));
+            message('syncStatus', 'Shared draw unavailable.');
             $('syncRetry').hidden = false;
         } finally {
             setBusy(false);

@@ -52,7 +52,8 @@
         participants: [], prizes: [], drawnPrizes: [], currentDrawIndex: 0,
         editingParticipant: null, editingPrize: null, isDrawing: false, isRedrawing: false,
         updateParticipantsList() {}, updatePrizesList() {}, updateNewPrizeEligibility() {},
-        updateUI() {}, updateDrawInfo() {}, stopDrawMusic() {}, createFallingRibbons() {},
+        updateUI() {}, updateDrawInfo() { el('settingsToggle').disabled = this.isDrawing; },
+        stopDrawMusic() {}, createFallingRibbons() {},
         startDraw() { this.isDrawing = true; }, redraw() {},
         getEligibleParticipants() { return this.participants; }
     };
@@ -63,6 +64,7 @@
         prizeDrawSync.start();
         await tick();
         assert(!el('syncRetry').hidden && el('syncGateStatus').textContent.includes('connection failed'), 'connection errors surfaced');
+        assert(el('settingsToggle').disabled, 'settings disabled until shared data is ready');
         failRead = false;
         el('syncRetry').click(); await tick();
         assert(!el('syncInitialize').hidden && server === null, 'empty remote requires explicit choice');
@@ -77,6 +79,7 @@
         assert(server && server.version === 1 && server.state.participants.length === 2, 'migration initializes once');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'migration preserves browser data');
         assert(el('syncGate').hidden, 'draw opens without sign-in');
+        assert(!el('settingsToggle').disabled, 'settings enabled after initialization');
         app.isDrawing = true;
         await app.completeDraw();
         assert(server.version === 2 && server.state.drawnPrizes[0].winner, 'draw result persists');

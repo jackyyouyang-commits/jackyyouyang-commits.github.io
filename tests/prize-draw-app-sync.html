@@ -42,6 +42,8 @@
         const get = id => doc.getElementById(id);
         const app = win.eval('app');
         await tick();
+        assert(win.getComputedStyle(get('syncGate')).position !== 'fixed', 'setup does not cover the app');
+        assert(get('settingsToggle').disabled, 'settings disabled until initialization');
         get('syncEmpty').click(); await tick();
         assert(get('syncGate').hidden, 'empty shared draw initialized');
         get('settingsToggle').click();
