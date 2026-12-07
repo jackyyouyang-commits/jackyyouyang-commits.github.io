@@ -101,6 +101,7 @@ const prizeDrawSync = (() => {
             $('syncGate').hidden = true;
             message('syncStatus', 'Shared draw connected. Browser settings remain untouched.');
         } else {
+            $('syncGate').hidden = false;
             $('syncInitialize').hidden = false;
             message('syncGateStatus', '');
             message('syncStatus', 'Choose how to start the shared draw.');
@@ -133,9 +134,14 @@ const prizeDrawSync = (() => {
             const row = await rpc('public_prize_draw_read');
             if (!row) throw new Error('The shared draw no longer exists.');
             apply(row);
+            $('syncGate').hidden = true;
+            $('syncRetry').hidden = true;
             message('syncStatus', 'Shared draw refreshed.');
         } catch (error) {
             message('syncStatus', 'Refresh failed: ' + errorText(error));
+            message('syncGateStatus', 'Refresh failed: ' + errorText(error));
+            $('syncGate').hidden = false;
+            $('syncRetry').hidden = false;
         } finally {
             setBusy(false);
         }
@@ -156,6 +162,9 @@ const prizeDrawSync = (() => {
             }
         } catch (error) {
             message('syncStatus', 'Sync failed: ' + errorText(error) + '. Retry refresh.');
+            message('syncGateStatus', 'Sync failed: ' + errorText(error));
+            $('syncGate').hidden = false;
+            $('syncRetry').hidden = false;
         } finally {
             polling = false;
         }
@@ -287,6 +296,7 @@ const prizeDrawSync = (() => {
         } catch (error) {
             message('syncGateStatus', 'Connection failed: ' + errorText(error));
             message('syncStatus', 'Shared draw unavailable.');
+            $('syncGate').hidden = false;
             $('syncRetry').hidden = false;
         } finally {
             setBusy(false);
@@ -294,7 +304,7 @@ const prizeDrawSync = (() => {
     }
 
     function start() {
-        $('syncRetry').addEventListener('click', connect);
+        $('syncRetry').addEventListener('click', () => version === null ? connect() : refresh());
         $('syncMigrate').addEventListener('click', () => {
             try {
                 const saved = localStorage.getItem('prizeDrawSettings');

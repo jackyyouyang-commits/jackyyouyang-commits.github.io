@@ -102,6 +102,13 @@
         el('syncRefresh').click(); await tick();
         assert(el('syncGate').hidden && server.version === 4 && app.participants.length === 2, 'existing remote loaded without migration');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'existing remote does not overwrite local data');
+        el('settings').classList.remove('active');
+        failRead = true;
+        await interval();
+        assert(!el('syncGate').hidden && !el('syncRetry').hidden, 'background sync failure is visible');
+        failRead = false;
+        el('syncRetry').click(); await tick();
+        assert(el('syncGate').hidden, 'retry clears background sync failure');
         output.textContent = 'PASS: public connection, retry, migration, persistence, conflicts, sync, and local backup';
     } catch (error) {
         output.textContent = 'FAIL: ' + (error.stack || error.message);

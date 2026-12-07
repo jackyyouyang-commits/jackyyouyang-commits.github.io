@@ -46,6 +46,8 @@
         assert(get('settingsToggle').disabled, 'settings disabled until initialization');
         get('syncEmpty').click(); await tick();
         assert(get('syncGate').hidden, 'empty shared draw initialized');
+        assert(get('settings').contains(get('syncStatus')) && get('settings').contains(get('syncRefresh')),
+            'sync status and refresh are in settings, not the draw screen');
         get('settingsToggle').click();
         get('participantName').value = 'Synthetic A';
         get('participantCompany').value = 'PPL';

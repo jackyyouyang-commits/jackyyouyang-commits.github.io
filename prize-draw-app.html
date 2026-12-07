@@ -668,19 +668,6 @@
     <div id="ribbonContainer"></div>
 
     <div class="container">
-        <div style="padding:12px 20px;background:#e8f4f1;">
-            <span id="syncStatus" role="status">Connecting to shared draw...</span>
-            <button id="syncRefresh" type="button">Refresh shared draw</button>
-            <div id="syncGate">
-                <div id="syncInitialize" hidden>
-                    <p>No shared draw exists yet. Copy this browser's saved settings or start an empty shared draw. Your browser's saved settings will not be deleted.</p>
-                    <button id="syncMigrate" type="button">Copy browser settings</button>
-                    <button id="syncEmpty" type="button">Start empty</button>
-                </div>
-                <button id="syncRetry" type="button" hidden>Retry connection</button>
-                <p id="syncGateStatus" role="alert"></p>
-            </div>
-        </div>
         <div class="toolbar">
             <button class="music-toggle" id="musicToggle" type="button" aria-label="Toggle Christmas Music" title="Toggle Christmas Music">🎵</button>
             <button class="settings-toggle" id="settingsToggle" type="button" aria-label="Settings" title="Settings">⚙️</button>
@@ -691,6 +678,15 @@
         </div>
 
         <div class="content">
+            <div id="syncGate" hidden>
+                <div id="syncInitialize" hidden>
+                    <p>No shared draw exists yet. Copy this browser's saved settings or start an empty shared draw. Your browser's saved settings will not be deleted.</p>
+                    <button id="syncMigrate" type="button">Copy browser settings</button>
+                    <button id="syncEmpty" type="button">Start empty</button>
+                </div>
+                <p id="syncGateStatus" role="alert"></p>
+                <button id="syncRetry" type="button" hidden>Retry connection</button>
+            </div>
             <!-- Main Draw Page -->
             <div class="page active" id="draw">
                 <nav class="prize-navigation" aria-label="Prize navigation">
@@ -774,6 +770,10 @@
 
             <!-- Settings Page -->
             <div class="page" id="settings">
+                <div class="settings-section">
+                    <span id="syncStatus" role="status">Connecting to shared draw...</span>
+                    <button id="syncRefresh" type="button">Refresh shared draw</button>
+                </div>
                 <div class="settings-section">
                     <h2>📤 Import from Excel</h2>
                     <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Name and Company/Position</p>
