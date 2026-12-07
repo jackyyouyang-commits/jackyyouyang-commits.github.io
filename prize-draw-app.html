@@ -85,10 +85,35 @@
             }
         }
 
-        .container {
+        .site-shell {
             width: 100%;
             max-width: 1000px;
             margin: auto 0;
+            position: relative;
+        }
+
+        .brand-logo {
+            position: relative;
+            width: 120px;
+            height: 106px;
+            margin: 0 auto 16px;
+            overflow: hidden;
+            z-index: 3;
+            mix-blend-mode: multiply;
+        }
+
+        .brand-logo img {
+            position: absolute;
+            width: 192px;
+            height: 192px;
+            max-width: none;
+            left: 50%;
+            top: -44px;
+            transform: translateX(-50%);
+        }
+
+        .container {
+            width: 100%;
             background: white;
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 118, 98, 0.3);
@@ -698,6 +723,8 @@
 
     <div id="ribbonContainer"></div>
 
+    <div class="site-shell">
+    <div class="brand-logo"><img src="assets/cathay-pacific-logo.png" alt="Cathay Pacific"></div>
     <div class="container">
         <div class="toolbar">
             <button class="music-toggle" id="musicToggle" type="button" aria-label="Toggle Christmas Music" title="Toggle Christmas Music">🎵</button>
@@ -850,6 +877,7 @@
                 </button>
             </div>
         </div>
+    </div>
     </div>
 
     <script>

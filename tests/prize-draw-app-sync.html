@@ -12,6 +12,8 @@
         let html = await (await fetch('../prize-draw-app.html')).text();
         const sync = await (await fetch('../prize-draw-sync.js')).text();
         html = html.replace(/<script src="https:\/\/[^"]+"><\/script>/g, '');
+        html = html.replace('src="assets/cathay-pacific-logo.png"',
+            'src="' + new URL('../assets/cathay-pacific-logo.png', location.href).href + '"');
         const stub = `
             window.confirm = () => true;
             window.alerts = [];
@@ -41,6 +43,19 @@
         const win = frame.contentWindow, doc = frame.contentDocument;
         const get = id => doc.getElementById(id);
         const app = win.eval('app');
+        await tick();
+        const logo = doc.querySelector('.brand-logo');
+        const image = logo.querySelector('img');
+        assert(image.complete && image.naturalWidth === 256 && image.alt === 'Cathay Pacific', 'provided logo loads with accessible text');
+        for (const width of [375, 819]) {
+            frame.width = width;
+            await tick();
+            const logoBounds = logo.getBoundingClientRect();
+            const shellBounds = doc.querySelector('.site-shell').getBoundingClientRect();
+            assert(Math.abs((logoBounds.left + logoBounds.right - shellBounds.left - shellBounds.right) / 2) < 1,
+                'logo is centered at viewport width ' + width);
+        }
+        frame.width = 375;
         await tick();
         assert(win.getComputedStyle(get('syncGate')).position !== 'fixed', 'setup does not cover the app');
         assert(get('settingsToggle').disabled, 'settings disabled until initialization');
