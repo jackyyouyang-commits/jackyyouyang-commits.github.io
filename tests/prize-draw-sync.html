@@ -6,7 +6,7 @@
   <button id="syncRetry" hidden></button>
   <p id="syncGateStatus"></p></div>
 <button id="settingsToggle"></button><button class="nav-btn" data-page="draw"></button>
-<div id="settings"></div><div id="draw" class="active"></div>
+<div id="settings"><input id="partyYear"></div><div id="draw" class="active"></div>
 <div id="result" class="show"></div><button id="giftBox"></button>
 <pre id="testResult">RUNNING</pre>
 <script src="../prize-draw-sync.js"></script>
@@ -77,6 +77,7 @@
         el('syncRetry').click(); await tick();
         el('syncMigrate').click(); await tick();
         assert(server && server.version === 1 && server.state.participants.length === 2, 'migration initializes once');
+        assert(server.state.year === '' && app.year === '', 'legacy settings migrate without a year');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'migration preserves browser data');
         assert(el('syncGate').hidden, 'draw opens without sign-in');
         assert(!el('settingsToggle').disabled, 'settings enabled after initialization');
@@ -86,6 +87,7 @@
         const winner = server.state.drawnPrizes[0].winner.name;
         const remote = clone(server.state);
         remote.drawnPrizes[0].winner.name = 'Remote result';
+        delete remote.year;
         server = {version:3,state:remote};
         app.isDrawing = true; app.isRedrawing = true;
         await app.completeDraw();
@@ -94,7 +96,13 @@
         assert(!el('syncGate').hidden && !el('syncRetry').hidden, 'conflicting draw provides recovery');
         el('syncRetry').click(); await tick();
         assert(app.drawnPrizes[0].winner.name === 'Remote result' && winner !== 'Remote result', 'remote result syncs');
+        assert(app.year === '' && el('partyYear').value === '', 'older shared draws without a year load as blank');
         el('settings').classList.add('active');
+        let askedToDiscard = false;
+        window.confirm = () => { askedToDiscard = true; return false; };
+        document.querySelector('.nav-btn').click();
+        assert(!askedToDiscard, 'older shared state is not treated as an unsaved year edit');
+        window.confirm = () => confirmDiscard;
         app.participants.push({name:'Unsaved',company:'PPL'});
         server = {version:4,state:clone(remote)};
         await app.saveSettings();
@@ -109,6 +117,9 @@
         assert(el('syncGate').hidden && server.version === 4 && app.participants.length === 2, 'existing remote loaded without migration');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'existing remote does not overwrite local data');
         el('settings').classList.remove('active');
+        server = {version:5,state:{...clone(remote),year:'2031'}};
+        await interval();
+        assert(app.year === '2031' && el('partyYear').value === '2031', 'year changes sync from another device');
         failRead = true;
         await interval();
         assert(!el('syncGate').hidden && !el('syncRetry').hidden, 'background sync failure is visible');

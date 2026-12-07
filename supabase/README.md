@@ -35,6 +35,9 @@ draw. Migration never deletes the browser copy and cannot overwrite an
 existing shared draw. If a draw already exists, it loads without changing the
 browser's saved settings. Back up remote state before making changes.
 
+The optional party year is shared with the draw; leave it blank to omit it from
+the heading. Existing draws without a saved year display no year.
+
 Saving settings resets the shared results after confirmation. A write requires
 the current server version; on a conflict, refresh and reconcile rather than
 retrying blindly. Offline edits and failed saves are not automatically saved.

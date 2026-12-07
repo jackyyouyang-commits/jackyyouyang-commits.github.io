@@ -34,7 +34,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=5"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=6"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -61,8 +61,12 @@
         assert(get('settingsToggle').disabled, 'settings disabled until initialization');
         get('syncEmpty').click(); await tick();
         assert(get('syncGate').hidden, 'empty shared draw initialized');
+        const heading = doc.querySelector('.header h1');
+        assert(heading.textContent === '🎄 Cathay Pacific Christmas Party 🎄', 'empty year is omitted from heading');
         assert(!get('syncRefresh') && !get('syncStatus'), 'sync button and status are not displayed');
         get('settingsToggle').click();
+        get('partyYear').value = '2030';
+        get('partyYear').dispatchEvent(new win.Event('input', {bubbles:true}));
         get('participantName').value = 'Synthetic A';
         get('participantCompany').value = 'PPL';
         app.addParticipant();
@@ -97,8 +101,32 @@
         await app.saveSettings();
         assert(get('draw').classList.contains('active'), 'saving returns to draw page');
         assert(win.syntheticServer.state.participants.length === 2, 'settings saved remotely');
+        assert(win.syntheticServer.state.year === '2030' && heading.textContent === '🎄 Cathay Pacific Christmas Party 2030 🎄',
+            'year is saved remotely and displayed');
+        const headingRange = doc.createRange();
+        headingRange.selectNodeContents(heading);
+        assert(headingRange.getBoundingClientRect().width <= heading.clientWidth, 'heading fits with the year');
         assert(win.syntheticServer.state.prizes[0].name === 'Updated & "Synthetic" prize', 'updated prize name saved remotely');
         assert(app.getEligibleParticipants('PPL').length === 1, 'existing eligibility preserved');
+        get('settingsToggle').click();
+        assert(get('partyYear').value === '2030', 'settings show saved year');
+        get('partyYear').value = '20';
+        get('partyYear').dispatchEvent(new win.Event('input', {bubbles:true}));
+        await app.saveSettings();
+        assert(win.syntheticServer.state.year === '2030' && win.alerts.some(text => text.includes('four-digit year')),
+            'invalid year cannot be saved');
+        win.confirm = () => false;
+        doc.querySelector('.nav-btn[data-page="draw"]').click();
+        assert(get('settings').classList.contains('active') && get('partyYear').value === '20', 'declining discard preserves year draft');
+        win.confirm = () => true;
+        doc.querySelector('.nav-btn[data-page="draw"]').click();
+        assert(get('partyYear').value === '2030' && heading.textContent.includes('2030'), 'discard restores saved year');
+        get('settingsToggle').click();
+        get('partyYear').value = '';
+        get('partyYear').dispatchEvent(new win.Event('input', {bubbles:true}));
+        await app.saveSettings();
+        assert(win.syntheticServer.state.year === '' && heading.textContent === '🎄 Cathay Pacific Christmas Party 🎄',
+            'clearing year is saved and removes it from heading');
         app.startDraw();
         win.clearTimeout(app.drawTimer);
         app.drawTimer = null;

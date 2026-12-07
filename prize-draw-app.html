@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="prize-draw-sync.js?v=5"></script>
+    <script src="prize-draw-sync.js?v=6"></script>
     <style>
         * {
             margin: 0;
@@ -733,7 +733,7 @@
             <button class="nav-btn active" data-page="draw" type="button" aria-label="Prize Draw" title="Prize Draw">🎁</button>
         </div>
         <div class="header">
-            <h1>🎄 Cathay Pacific Christmas Party 2026 🎄</h1>
+            <h1>🎄 Cathay Pacific Christmas Party 🎄</h1>
         </div>
 
         <div class="content">
@@ -830,6 +830,13 @@
             <!-- Settings Page -->
             <div class="page" id="settings">
                 <div class="settings-section">
+                    <h2>Party Year</h2>
+                    <label for="partyYear">Year (optional)</label>
+                    <div class="input-group">
+                        <input type="text" id="partyYear" inputmode="numeric" maxlength="4" placeholder="e.g., 2026">
+                    </div>
+                </div>
+                <div class="settings-section">
                     <h2>📤 Import from Excel</h2>
                     <p style="color: #666; margin-bottom: 15px;">Upload an Excel file with columns: Name and Company/Position</p>
                     <div class="input-group">
@@ -887,6 +894,7 @@
             prizes: [],
             drawnPrizes: [],
             currentDrawIndex: 0,
+            year: '',
             isDrawing: false,
             isRedrawing: false,
             youtubePlayer: null,
@@ -964,6 +972,9 @@
             },
 
             setupEventListeners() {
+                document.getElementById('partyYear').addEventListener('input', event => {
+                    this.year = event.target.value;
+                });
                 document.querySelectorAll('.nav-btn').forEach(btn => {
                     btn.addEventListener('click', () => {
                         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -1348,6 +1359,8 @@
             },
 
             updateUI() {
+                heading.textContent = `🎄 Cathay Pacific Christmas Party${this.year ? ' ' + this.year : ''} 🎄`;
+                fitHeading();
                 const hasData = this.participants.length > 0 && this.prizes.length > 0;
                 const drawContent = document.getElementById('drawContent');
                 const emptyState = document.getElementById('emptyState');
@@ -1745,6 +1758,7 @@
         headingText.selectNodeContents(heading);
 
         function fitHeading() {
+            headingText.selectNodeContents(heading);
             heading.style.fontSize = '';
             const maxSize = parseFloat(getComputedStyle(heading).fontSize);
             const availableWidth = heading.clientWidth - 8;
