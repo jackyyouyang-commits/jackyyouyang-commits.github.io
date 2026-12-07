@@ -75,8 +75,16 @@
         const bounds = get('result').getBoundingClientRect();
         assert(bounds.left >= 0 && bounds.right <= win.innerWidth &&
             bounds.top >= 0 && bounds.bottom <= win.innerHeight, 'modal fits a mobile viewport');
-        get('closeResultBtn').click(); await tick();
-        assert(!get('result').open && !get('result').classList.contains('show'), 'close dismisses result without changing it');
+        assert(!get('closeResultBtn'), 'close button is absent');
+        get('result').dispatchEvent(new win.MouseEvent('click', {
+            bubbles: true, clientX: bounds.left + 5, clientY: bounds.top + 5
+        }));
+        assert(get('result').open, 'clicks inside modal do not dismiss it');
+        get('result').dispatchEvent(new win.MouseEvent('click', {
+            bubbles: true, clientX: bounds.left - 1, clientY: bounds.top - 1
+        }));
+        await tick();
+        assert(!get('result').open && !get('result').classList.contains('show'), 'backdrop dismisses result without changing it');
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'closing preserves result');
         app.updateDrawInfo();
         assert(get('result').matches(':modal'), 'returning to a drawn prize reopens its result');

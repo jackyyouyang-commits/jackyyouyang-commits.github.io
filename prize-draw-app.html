@@ -776,7 +776,6 @@
                             <div class="result-actions">
                                 <button class="next-btn" id="nextBtn" onclick="app.nextDraw()">Next Prize</button>
                                 <button class="next-btn" id="redrawBtn" onclick="app.redraw()" style="background: #ff9800;">Re-draw This Prize</button>
-                                <button class="next-btn" id="closeResultBtn" type="button" onclick="app.dismissResult()">Close</button>
                             </div>
                         </dialog>
                     </div>
@@ -939,6 +938,12 @@
                 document.getElementById('giftBox').addEventListener('click', () => this.startDraw());
                 document.getElementById('result').addEventListener('close', event => {
                     if (!event.currentTarget.open) event.currentTarget.classList.remove('show');
+                });
+                document.getElementById('result').addEventListener('click', event => {
+                    if (event.target !== event.currentTarget) return;
+                    const bounds = event.currentTarget.getBoundingClientRect();
+                    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                        event.clientY < bounds.top || event.clientY > bounds.bottom) this.dismissResult();
                 });
                 
                 document.addEventListener('keypress', (e) => {
