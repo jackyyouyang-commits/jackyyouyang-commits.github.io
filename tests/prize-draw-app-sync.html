@@ -47,7 +47,7 @@
         get('syncEmpty').click(); await tick();
         assert(get('syncGate').hidden, 'empty shared draw initialized');
         assert(!get('syncStatus') && get('settings').contains(get('syncRefresh')) &&
-            get('syncRefresh').textContent === 'Sync', 'settings show only the Sync button');
+            get('syncRefresh').textContent === 'Sync: Synced', 'settings show sync status on the button');
         get('settingsToggle').click();
         get('participantName').value = 'Synthetic A';
         get('participantCompany').value = 'PPL';

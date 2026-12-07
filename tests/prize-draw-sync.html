@@ -22,8 +22,8 @@
     const alerts = [];
     window.alert = text => alerts.push(text);
     window.confirm = () => true;
-    let interval;
-    window.setInterval = fn => { interval = fn; };
+    let interval, updateStatus;
+    window.setInterval = (fn, delay) => { if (delay === 5000) interval = fn; else updateStatus = fn; };
     let server = null, failRead = true, pauseRead = false, releaseRead;
     const state = { participants: [{name:'Synthetic A',company:'PPL'}, {name:'Synthetic B',company:'PPL'}],
         prizes: [{name:'Synthetic prize',restriction:'PPL'}], drawnPrizes: [], currentDrawIndex: 0 };
@@ -81,6 +81,7 @@
         assert(localStorage.getItem('prizeDrawSettings') === original, 'migration preserves browser data');
         assert(el('syncGate').hidden, 'draw opens without sign-in');
         assert(!el('settingsToggle').disabled, 'settings enabled after initialization');
+        assert(el('syncRefresh').textContent === 'Sync: Synced', 'connected state stays on button');
         app.isDrawing = true;
         await app.completeDraw();
         assert(server.version === 2 && server.state.drawnPrizes[0].winner, 'draw result persists');
@@ -96,16 +97,18 @@
         assert(app.drawnPrizes[0].winner.name === 'Remote result' && winner !== 'Remote result', 'remote result syncs');
         el('settings').classList.add('active');
         app.participants.push({name:'Unsaved',company:'PPL'});
+        updateStatus();
+        assert(el('syncRefresh').textContent === 'Sync: Unsaved changes', 'unsaved changes are shown on button');
         server = {version:4,state:clone(remote)};
         await app.saveSettings();
         assert(app.participants.some(p => p.name === 'Unsaved') && server.version === 4, 'conflicting settings preserved');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'browser backup stays unchanged');
         pauseRead = true;
         el('syncRefresh').click(); await tick();
-        assert(el('syncRefresh').textContent === 'Syncing...' && el('syncRefresh').disabled, 'sync in progress is shown');
+        assert(el('syncRefresh').textContent === 'Sync: Syncing' && el('syncRefresh').disabled, 'sync in progress is shown');
         pauseRead = false;
         releaseRead(); await tick();
-        assert(el('syncRefresh').textContent === 'Synced', 'successful sync is shown');
+        assert(el('syncRefresh').textContent === 'Sync: Synced', 'successful sync is shown');
         assert(el('syncGate').hidden && server.version === 4 && app.participants.length === 2, 'existing remote loaded without migration');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'existing remote does not overwrite local data');
         el('settings').classList.remove('active');
@@ -113,7 +116,7 @@
         await interval();
         assert(!el('syncGate').hidden && !el('syncRetry').hidden, 'background sync failure is visible');
         el('syncRetry').click(); await tick();
-        assert(el('syncRefresh').textContent === 'Sync failed', 'failed sync is shown');
+        assert(el('syncRefresh').textContent === 'Sync: Failed', 'failed sync is shown');
         failRead = false;
         el('syncRetry').click(); await tick();
         assert(el('syncGate').hidden, 'retry clears background sync failure');
