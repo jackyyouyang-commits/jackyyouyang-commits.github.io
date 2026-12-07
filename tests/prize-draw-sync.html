@@ -1,10 +1,11 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Prize draw sync synthetic tests</title>
-<div id="syncGate"><form id="syncSignIn"><input id="syncKey"><input id="syncEmail"><input id="syncPassword"></form>
-  <div id="syncInitialize" hidden><button id="syncMigrate"></button><button id="syncEmpty"></button><button id="syncGateSignOut"></button></div>
+<div id="syncGate">
+  <div id="syncInitialize" hidden><button id="syncMigrate"></button><button id="syncEmpty"></button></div>
+  <button id="syncRetry" hidden></button>
   <p id="syncGateStatus"></p></div>
-<span id="syncStatus"></span><button id="syncRefresh"></button><button id="syncSignOut"></button>
+<span id="syncStatus"></span><button id="syncRefresh"></button>
 <button id="settingsToggle"></button><button class="nav-btn" data-page="draw"></button>
 <div id="settings"></div><div id="draw" class="active"></div>
 <div id="result" class="show"></div><button id="giftBox"></button>
@@ -23,37 +24,30 @@
     window.confirm = () => true;
     let interval;
     window.setInterval = fn => { interval = fn; };
-    let server = null, account = null, pauseRead = false, releaseRead;
+    let server = null, failRead = true;
     const state = { participants: [{name:'Synthetic A',company:'PPL'}, {name:'Synthetic B',company:'PPL'}],
         prizes: [{name:'Synthetic prize',restriction:'PPL'}], drawnPrizes: [], currentDrawIndex: 0 };
-    window.supabase = { createClient: () => ({
-        auth: {
-            signInWithPassword: async credentials => {
-                account = credentials.email;
-                return { data: { user: { id: account } }, error: null };
-            },
-            signOut: async () => { account = null; return { error: null }; }
-        },
+    window.supabase = { createClient: (url, key, options) => {
+        assert(key.startsWith('sb_publishable_') && options.auth.persistSession === false, 'public client does not use a stored session');
+        return {
         rpc: async (name, args) => {
-            if (account !== 'organizer@example.test') return {data:null,error:{message:'not an organizer'}};
-            if (name === 'prize_draw_read') {
-                const response = {data:server ? [clone(server)] : [],error:null};
-                if (pauseRead) return new Promise(resolve => { releaseRead = () => resolve(response); });
-                return response;
+            if (name === 'public_prize_draw_read') {
+                if (failRead) return {data:null,error:{message:'connection failed'}};
+                return {data:server ? [clone(server)] : [],error:null};
             }
-            if (name === 'prize_draw_initialize') {
+            if (name === 'public_prize_draw_initialize') {
                 if (server) return {data:null,error:{message:'already initialized'}};
                 server = { version: 1, state: clone(args.p_state) };
                 return {data:[clone(server)],error:null};
             }
-            if (name === 'prize_draw_save') {
+            if (name === 'public_prize_draw_save') {
                 if (!server || server.version !== args.p_expected_version) return {data:null,error:{message:'version conflict'}};
                 server = {version:server.version + 1,state:clone(args.p_state)};
                 return {data:[clone(server)],error:null};
             }
             throw new Error('Unexpected RPC');
         }
-    }) };
+    }; } };
     const app = {
         participants: [], prizes: [], drawnPrizes: [], currentDrawIndex: 0,
         editingParticipant: null, editingPrize: null, isDrawing: false, isRedrawing: false,
@@ -67,23 +61,22 @@
         localStorage.setItem('prizeDrawSettings', original);
         prizeDrawSync.install(app);
         prizeDrawSync.start();
-        const signIn = async (email, key = 'sb_publishable_test') => {
-            el('syncKey').value = key;
-            el('syncEmail').value = email;
-            el('syncPassword').value = 'synthetic';
-            el('syncSignIn').dispatchEvent(new Event('submit', {bubbles:true,cancelable:true}));
-            await tick();
-        };
-        await signIn('organizer@example.test', 'sb_secret_do-not-use');
-        assert(el('syncGateStatus').textContent.includes('never a secret'), 'secret key rejected');
-        await signIn('outsider@example.test');
-        assert(!el('syncGate').hidden && el('syncGateStatus').textContent.includes('not an organizer'), 'nonmember blocked');
-        await signIn('organizer@example.test');
+        await tick();
+        assert(!el('syncRetry').hidden && el('syncGateStatus').textContent.includes('connection failed'), 'connection errors surfaced');
+        failRead = false;
+        el('syncRetry').click(); await tick();
         assert(!el('syncInitialize').hidden && server === null, 'empty remote requires explicit choice');
+        server = {version:1,state:clone(state)};
+        el('syncMigrate').click(); await tick();
+        assert(server.version === 1 && el('syncGateStatus').textContent.includes('already initialized'),
+            'concurrent initialization does not overwrite remote data');
+        assert(localStorage.getItem('prizeDrawSettings') === original, 'failed migration preserves local data');
+        server = null;
+        el('syncRetry').click(); await tick();
         el('syncMigrate').click(); await tick();
         assert(server && server.version === 1 && server.state.participants.length === 2, 'migration initializes once');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'migration preserves browser data');
-        assert(el('syncGate').hidden, 'organizer can use draw');
+        assert(el('syncGate').hidden, 'draw opens without sign-in');
         app.isDrawing = true;
         await app.completeDraw();
         assert(server.version === 2 && server.state.drawnPrizes[0].winner, 'draw result persists');
@@ -103,28 +96,10 @@
         await app.saveSettings();
         assert(app.participants.some(p => p.name === 'Unsaved') && server.version === 4, 'conflicting settings preserved');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'browser backup stays unchanged');
-        el('syncSignOut').click(); await tick();
-        await signIn('organizer@example.test');
-        assert(el('syncGate').hidden && server.version === 4, 'existing remote loaded without migration');
+        el('syncRefresh').click(); await tick();
+        assert(el('syncGate').hidden && server.version === 4 && app.participants.length === 2, 'existing remote loaded without migration');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'existing remote does not overwrite local data');
-        el('settings').classList.remove('active');
-        server = {version:5,state:clone(remote)};
-        pauseRead = true;
-        const pending = interval();
-        el('syncSignOut').click(); await tick();
-        releaseRead(); await pending;
-        pauseRead = false;
-        assert(!el('syncGate').hidden && app.participants.length === 0, 'late poll cannot restore signed-out data');
-        await signIn('organizer@example.test');
-        el('syncSignOut').click(); await tick();
-        server = null;
-        await signIn('organizer@example.test');
-        server = {version:1,state:clone(state)};
-        el('syncMigrate').click(); await tick();
-        assert(server.version === 1 && el('syncGateStatus').textContent.includes('already initialized'),
-            'concurrent initialization does not overwrite remote data');
-        assert(localStorage.getItem('prizeDrawSettings') === original, 'failed migration preserves local data');
-        output.textContent = 'PASS: authorization, key rejection, migration, persistence, conflicts, sync, and local backup';
+        output.textContent = 'PASS: public connection, retry, migration, persistence, conflicts, sync, and local backup';
     } catch (error) {
         output.textContent = 'FAIL: ' + (error.stack || error.message);
     }

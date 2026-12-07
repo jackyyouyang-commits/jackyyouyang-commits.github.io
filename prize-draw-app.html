@@ -663,23 +663,14 @@
 <body>
     <div id="syncGate" style="position:fixed;inset:0;z-index:1000;background:#005a4d;overflow:auto;padding:30px;">
         <div style="max-width:520px;margin:5vh auto;background:white;border-radius:12px;padding:24px;">
-            <h1>Organizer sign in</h1>
-            <p>Only authorized organizers can access the shared draw.</p>
-            <form id="syncSignIn">
-                <label for="syncKey">Supabase publishable or anon key</label>
-                <input id="syncKey" type="text" autocomplete="off" required style="width:100%;margin:8px 0;">
-                <label for="syncEmail">Email</label>
-                <input id="syncEmail" type="email" autocomplete="username" required style="width:100%;margin:8px 0;padding:12px;">
-                <label for="syncPassword">Password</label>
-                <input id="syncPassword" type="password" autocomplete="current-password" required style="width:100%;margin:8px 0;padding:12px;">
-                <button type="submit">Sign in</button>
-            </form>
+            <h1>Shared prize draw</h1>
+            <p>This draw is public: anyone can view and change its data.</p>
             <div id="syncInitialize" hidden>
                 <p>No shared draw exists yet. Choose whether to copy this browser's saved settings or start an empty shared draw. Your browser's saved settings will not be deleted.</p>
                 <button id="syncMigrate" type="button">Copy browser settings</button>
                 <button id="syncEmpty" type="button">Start empty</button>
-                <button id="syncGateSignOut" type="button">Sign out</button>
             </div>
+            <button id="syncRetry" type="button" hidden>Retry connection</button>
             <p id="syncGateStatus" role="alert" style="margin-top:16px;"></p>
         </div>
     </div>
@@ -693,7 +684,6 @@
         <div style="padding:12px 20px;background:#e8f4f1;">
             <span id="syncStatus" role="status">Connecting to shared draw...</span>
             <button id="syncRefresh" type="button">Refresh shared draw</button>
-            <button id="syncSignOut" type="button">Sign out</button>
         </div>
         <div class="toolbar">
             <button class="music-toggle" id="musicToggle" type="button" aria-label="Toggle Christmas Music" title="Toggle Christmas Music">🎵</button>

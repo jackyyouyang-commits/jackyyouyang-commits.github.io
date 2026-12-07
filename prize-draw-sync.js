@@ -1,23 +1,13 @@
-/* The public key identifies the project; access is enforced by the database. */
+/* This key is public. The shared draw can be read and edited without signing in. */
 const prizeDrawSync = (() => {
     const url = 'https://uawjpdaaxewssdtfnadj.supabase.co';
-    const keyStorage = 'prizeDrawSupabasePublicKey';
-    let app, client, version = null, baseline = null, userId = null, busy = false;
+    const key = 'sb_publishable_ChZAfDbXzfEy75ABFVn1iA_dHfkArP8';
+    let app, client, version = null, baseline = null, busy = false;
     let polling = false;
     const $ = id => document.getElementById(id);
     const copy = value => JSON.parse(JSON.stringify(value));
     const message = (id, text) => { $(id).textContent = text; };
     const emptyState = () => ({ participants: [], prizes: [], drawnPrizes: [], currentDrawIndex: 0 });
-
-    function validKey(key) {
-        if (key.startsWith('sb_publishable_')) return true;
-        try {
-            const part = key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-            return JSON.parse(atob(part)).role === 'anon';
-        } catch (error) {
-            return false;
-        }
-    }
 
     function validate(state) {
         if (!state || !Array.isArray(state.participants) || !Array.isArray(state.prizes) ||
@@ -77,7 +67,7 @@ const prizeDrawSync = (() => {
 
     function setBusy(value) {
         busy = value;
-        document.querySelectorAll('#settings input, #settings select, #settings button, #syncRefresh, #syncSignOut').forEach(el => {
+        document.querySelectorAll('#settings input, #settings select, #settings button, #syncRefresh, #syncRetry, #syncMigrate, #syncEmpty').forEach(el => {
             if (value) {
                 el.dataset.syncDisabled = el.disabled ? '1' : '0';
                 el.disabled = true;
@@ -91,7 +81,7 @@ const prizeDrawSync = (() => {
 
     async function save(state) {
         validate(state);
-        const row = await rpc('prize_draw_save', { p_expected_version: version, p_state: state });
+        const row = await rpc('public_prize_draw_save', { p_expected_version: version, p_state: state });
         if (!row) throw new Error('The server did not confirm the save.');
         apply(row);
         message('syncStatus', 'Shared draw saved.');
@@ -102,13 +92,12 @@ const prizeDrawSync = (() => {
     }
 
     async function openShared() {
-        const row = await rpc('prize_draw_read');
+        const row = await rpc('public_prize_draw_read');
         if (row) {
             apply(row);
             $('syncGate').hidden = true;
             message('syncStatus', 'Shared draw connected. Browser settings remain untouched.');
         } else {
-            $('syncSignIn').hidden = true;
             $('syncInitialize').hidden = false;
             message('syncGateStatus', '');
         }
@@ -118,14 +107,15 @@ const prizeDrawSync = (() => {
         if (busy) return;
         setBusy(true);
         try {
-            const row = await rpc('prize_draw_initialize', { p_state: validate(state) });
+            const row = await rpc('public_prize_draw_initialize', { p_state: validate(state) });
             if (!row) throw new Error('The server did not confirm initialization.');
             apply(row);
             $('syncGate').hidden = true;
             message('syncStatus', 'Shared draw initialized. Browser settings remain untouched.');
         } catch (error) {
             message('syncGateStatus', 'Could not initialize: ' + errorText(error) +
-                ' If another organizer initialized the draw, sign out and sign in again to inspect it.');
+                ' If someone else initialized the draw, use Retry connection to inspect it.');
+            $('syncRetry').hidden = false;
         } finally {
             setBusy(false);
         }
@@ -136,7 +126,7 @@ const prizeDrawSync = (() => {
         if (dirty() && !confirm('Discard the unsaved changes currently on this page and load the shared draw? The saved browser settings will not be deleted.')) return;
         setBusy(true);
         try {
-            const row = await rpc('prize_draw_read');
+            const row = await rpc('public_prize_draw_read');
             if (!row) throw new Error('The shared draw no longer exists.');
             apply(row);
             message('syncStatus', 'Shared draw refreshed.');
@@ -151,19 +141,17 @@ const prizeDrawSync = (() => {
         if (!client || version === null || busy || polling || app.isDrawing ||
             $('settings').classList.contains('active') || dirty() || !$('syncGate').hidden) return;
         polling = true;
-        const reader = client;
-        const readerId = userId;
         try {
-            const row = await rpc('prize_draw_read');
+            const row = await rpc('public_prize_draw_read');
             if (!row) throw new Error('The shared draw no longer exists.');
-            if (client === reader && userId === readerId && version !== null && $('syncGate').hidden &&
+            if (version !== null && $('syncGate').hidden &&
                 !busy && !app.isDrawing && !$('settings').classList.contains('active') && !dirty() &&
                 Number(row.version) > version) {
                 apply(row);
                 message('syncStatus', 'Shared draw updated from another device.');
             }
         } catch (error) {
-            message('syncStatus', 'Sync failed: ' + errorText(error) + '. Refresh or sign in again.');
+            message('syncStatus', 'Sync failed: ' + errorText(error) + '. Retry refresh.');
         } finally {
             polling = false;
         }
@@ -190,7 +178,7 @@ const prizeDrawSync = (() => {
                 alert('Please add at least one participant and one prize.'); return;
             }
             if (baseline.drawnPrizes.some(Boolean) &&
-                !confirm('Saving settings resets the shared draw results for every organizer. Continue?')) return;
+                !confirm('Saving settings resets the shared draw results for everyone. Continue?')) return;
             const state = current();
             state.drawnPrizes = [];
             state.currentDrawIndex = 0;
@@ -280,69 +268,28 @@ const prizeDrawSync = (() => {
         });
     }
 
-    async function signOut() {
-        if (busy || app.isDrawing) return;
-        if (dirty() && !confirm('Discard unsaved changes and sign out? The saved browser settings will not be deleted.')) return;
+    async function connect() {
+        if (busy) return;
         setBusy(true);
         try {
-            const result = await client.auth.signOut();
-            if (result.error) throw result.error;
-            version = null;
-            baseline = null;
-            userId = null;
-            app.participants = []; app.prizes = []; app.drawnPrizes = []; app.currentDrawIndex = 0;
-            app.updateParticipantsList(); app.updatePrizesList(); app.updateNewPrizeEligibility(); app.updateUI();
-            $('syncGate').hidden = false;
-            $('syncSignIn').hidden = false;
+            if (!window.supabase) throw new Error('The Supabase library could not be loaded. Check your connection and reload.');
+            if (!client) client = window.supabase.createClient(url, key, {
+                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+            });
             $('syncInitialize').hidden = true;
-            $('syncPassword').value = '';
-            message('syncGateStatus', 'Signed out.');
+            $('syncRetry').hidden = true;
+            message('syncGateStatus', 'Connecting...');
+            await openShared();
         } catch (error) {
-            alert('Sign out failed: ' + errorText(error));
+            message('syncGateStatus', 'Connection failed: ' + errorText(error));
+            $('syncRetry').hidden = false;
         } finally {
             setBusy(false);
         }
     }
 
     function start() {
-        $('syncKey').value = localStorage.getItem(keyStorage) || '';
-        $('syncSignIn').addEventListener('submit', async event => {
-            event.preventDefault();
-            if (busy) return;
-            const key = $('syncKey').value.trim();
-            if (!validKey(key)) {
-                message('syncGateStatus', 'Enter a publishable key or legacy anon key, never a secret or service-role key.');
-                return;
-            }
-            if (!window.supabase) {
-                message('syncGateStatus', 'The Supabase library could not be loaded. Check your connection and reload.');
-                return;
-            }
-            setBusy(true);
-            try {
-                client = window.supabase.createClient(url, key);
-                const result = await client.auth.signInWithPassword({
-                    email: $('syncEmail').value.trim(), password: $('syncPassword').value
-                });
-                $('syncPassword').value = '';
-                if (result.error) throw result.error;
-                if (!result.data.user) throw new Error('No signed-in user was returned.');
-                if (userId && userId !== result.data.user.id && dirty()) {
-                    throw new Error('Sign in as the same organizer to preserve unsaved changes.');
-                }
-                userId = result.data.user.id;
-                localStorage.setItem(keyStorage, key);
-                if (version !== null && dirty()) {
-                    await rpc('prize_draw_read');
-                    $('syncGate').hidden = true;
-                    message('syncStatus', 'Signed in. Unsaved changes remain; refresh only to discard them.');
-                } else {
-                    await openShared();
-                }
-            } catch (error) {
-                message('syncGateStatus', 'Sign-in or access failed: ' + errorText(error));
-            } finally { setBusy(false); }
-        });
+        $('syncRetry').addEventListener('click', connect);
         $('syncMigrate').addEventListener('click', () => {
             try {
                 const saved = localStorage.getItem('prizeDrawSettings');
@@ -359,9 +306,8 @@ const prizeDrawSync = (() => {
             if (confirm('Create an empty shared draw? This will not delete the browser’s saved settings.')) initialize(emptyState());
         });
         $('syncRefresh').addEventListener('click', refresh);
-        $('syncSignOut').addEventListener('click', signOut);
-        $('syncGateSignOut').addEventListener('click', signOut);
         setInterval(poll, 5000);
+        connect();
     }
 
     return { install, start };
