@@ -3,7 +3,7 @@ const prizeDrawSync = (() => {
     const url = 'https://uawjpdaaxewssdtfnadj.supabase.co';
     const key = 'sb_publishable_ChZAfDbXzfEy75ABFVn1iA_dHfkArP8';
     let app, client, version = null, baseline = null, busy = false;
-    let polling = false;
+    let polling = false, syncStatusTimer = null;
     const $ = id => document.getElementById(id);
     const copy = value => JSON.parse(JSON.stringify(value));
     const message = (id, text) => { $(id).textContent = text; };
@@ -125,6 +125,8 @@ const prizeDrawSync = (() => {
     async function refresh() {
         if (busy || app.isDrawing) return;
         if (dirty() && !confirm('Discard the unsaved changes currently on this page and load the shared draw? The saved browser settings will not be deleted.')) return;
+        clearTimeout(syncStatusTimer);
+        $('syncRefresh').textContent = 'Syncing...';
         setBusy(true);
         try {
             const row = await rpc('public_prize_draw_read');
@@ -132,12 +134,15 @@ const prizeDrawSync = (() => {
             apply(row);
             $('syncGate').hidden = true;
             $('syncRetry').hidden = true;
+            $('syncRefresh').textContent = 'Synced';
         } catch (error) {
+            $('syncRefresh').textContent = 'Sync failed';
             message('syncGateStatus', 'Refresh failed: ' + errorText(error));
             $('syncGate').hidden = false;
             $('syncRetry').hidden = false;
         } finally {
             setBusy(false);
+            syncStatusTimer = setTimeout(() => { $('syncRefresh').textContent = 'Sync'; }, 3000);
         }
     }
 

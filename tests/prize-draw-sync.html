@@ -24,7 +24,7 @@
     window.confirm = () => true;
     let interval;
     window.setInterval = fn => { interval = fn; };
-    let server = null, failRead = true;
+    let server = null, failRead = true, pauseRead = false, releaseRead;
     const state = { participants: [{name:'Synthetic A',company:'PPL'}, {name:'Synthetic B',company:'PPL'}],
         prizes: [{name:'Synthetic prize',restriction:'PPL'}], drawnPrizes: [], currentDrawIndex: 0 };
     window.supabase = { createClient: (url, key, options) => {
@@ -33,6 +33,7 @@
         rpc: async (name, args) => {
             if (name === 'public_prize_draw_read') {
                 if (failRead) return {data:null,error:{message:'connection failed'}};
+                if (pauseRead) await new Promise(resolve => { releaseRead = resolve; });
                 return {data:server ? [clone(server)] : [],error:null};
             }
             if (name === 'public_prize_draw_initialize') {
@@ -99,13 +100,20 @@
         await app.saveSettings();
         assert(app.participants.some(p => p.name === 'Unsaved') && server.version === 4, 'conflicting settings preserved');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'browser backup stays unchanged');
+        pauseRead = true;
         el('syncRefresh').click(); await tick();
+        assert(el('syncRefresh').textContent === 'Syncing...' && el('syncRefresh').disabled, 'sync in progress is shown');
+        pauseRead = false;
+        releaseRead(); await tick();
+        assert(el('syncRefresh').textContent === 'Synced', 'successful sync is shown');
         assert(el('syncGate').hidden && server.version === 4 && app.participants.length === 2, 'existing remote loaded without migration');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'existing remote does not overwrite local data');
         el('settings').classList.remove('active');
         failRead = true;
         await interval();
         assert(!el('syncGate').hidden && !el('syncRetry').hidden, 'background sync failure is visible');
+        el('syncRetry').click(); await tick();
+        assert(el('syncRefresh').textContent === 'Sync failed', 'failed sync is shown');
         failRead = false;
         el('syncRetry').click(); await tick();
         assert(el('syncGate').hidden, 'retry clears background sync failure');
