@@ -87,7 +87,6 @@ const prizeDrawSync = (() => {
         const row = await rpc('public_prize_draw_save', { p_expected_version: version, p_state: state });
         if (!row) throw new Error('The server did not confirm the save.');
         apply(row);
-        message('syncStatus', 'Shared draw saved.');
     }
 
     function errorText(error) {
@@ -99,12 +98,10 @@ const prizeDrawSync = (() => {
         if (row) {
             apply(row);
             $('syncGate').hidden = true;
-            message('syncStatus', 'Shared draw connected. Browser settings remain untouched.');
         } else {
             $('syncGate').hidden = false;
             $('syncInitialize').hidden = false;
             message('syncGateStatus', '');
-            message('syncStatus', 'Choose how to start the shared draw.');
         }
     }
 
@@ -116,7 +113,6 @@ const prizeDrawSync = (() => {
             if (!row) throw new Error('The server did not confirm initialization.');
             apply(row);
             $('syncGate').hidden = true;
-            message('syncStatus', 'Shared draw initialized. Browser settings remain untouched.');
         } catch (error) {
             message('syncGateStatus', 'Could not initialize: ' + errorText(error) +
                 ' If someone else initialized the draw, use Retry connection to inspect it.');
@@ -136,9 +132,7 @@ const prizeDrawSync = (() => {
             apply(row);
             $('syncGate').hidden = true;
             $('syncRetry').hidden = true;
-            message('syncStatus', 'Shared draw refreshed.');
         } catch (error) {
-            message('syncStatus', 'Refresh failed: ' + errorText(error));
             message('syncGateStatus', 'Refresh failed: ' + errorText(error));
             $('syncGate').hidden = false;
             $('syncRetry').hidden = false;
@@ -158,10 +152,8 @@ const prizeDrawSync = (() => {
                 !busy && !app.isDrawing && !$('settings').classList.contains('active') && !dirty() &&
                 Number(row.version) > version) {
                 apply(row);
-                message('syncStatus', 'Shared draw updated from another device.');
             }
         } catch (error) {
-            message('syncStatus', 'Sync failed: ' + errorText(error) + '. Retry refresh.');
             message('syncGateStatus', 'Sync failed: ' + errorText(error));
             $('syncGate').hidden = false;
             $('syncRetry').hidden = false;
@@ -295,7 +287,6 @@ const prizeDrawSync = (() => {
             await openShared();
         } catch (error) {
             message('syncGateStatus', 'Connection failed: ' + errorText(error));
-            message('syncStatus', 'Shared draw unavailable.');
             $('syncGate').hidden = false;
             $('syncRetry').hidden = false;
         } finally {
