@@ -253,7 +253,6 @@ const prizeDrawSync = (() => {
             try {
                 await save(state);
                 this.createFallingRibbons();
-                if ($('draw').classList.contains('active')) $('result').scrollIntoView({ block: 'nearest' });
             } catch (error) {
                 showSyncFailure('The draw was not confirmed: ' + errorText(error) + '. Use Retry connection to inspect the shared result.');
                 alert('The draw was not confirmed: ' + errorText(error) +

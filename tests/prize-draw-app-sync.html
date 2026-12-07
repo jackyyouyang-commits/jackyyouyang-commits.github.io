@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>Prize draw app integration test</title>
 <pre id="testResult">RUNNING</pre>
-<iframe id="appFrame" title="Synthetic prize draw"></iframe>
+<iframe id="appFrame" title="Synthetic prize draw" width="375" height="667"></iframe>
 <script>
 (async () => {
     const output = document.getElementById('testResult');
@@ -32,7 +32,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=3"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=4"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -58,6 +58,8 @@
         const ppl = [...get('newPrizeEligibility').querySelectorAll('input')].find(input => input.value === 'PPL');
         ppl.click();
         app.addPrize();
+        get('prizeName').value = 'Second synthetic prize';
+        app.addPrize();
         await app.saveSettings();
         assert(get('draw').classList.contains('active'), 'saving returns to draw page');
         assert(win.syntheticServer.state.participants.length === 2, 'settings saved remotely');
@@ -67,9 +69,27 @@
         app.drawTimer = null;
         await app.completeDraw();
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
-        assert(get('result').classList.contains('show'), 'committed result displayed');
+        assert(get('result').open && get('result').matches(':modal'), 'committed result is a modal dialog');
+        assert(get('result').contains(doc.activeElement), 'modal receives keyboard focus');
+        assert(win.getComputedStyle(get('result'), '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)', 'modal has a visible backdrop');
+        const bounds = get('result').getBoundingClientRect();
+        assert(bounds.left >= 0 && bounds.right <= win.innerWidth &&
+            bounds.top >= 0 && bounds.bottom <= win.innerHeight, 'modal fits a mobile viewport');
+        get('closeResultBtn').click(); await tick();
+        assert(!get('result').open && !get('result').classList.contains('show'), 'close dismisses result without changing it');
+        assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'closing preserves result');
+        app.updateDrawInfo();
+        assert(get('result').matches(':modal'), 'returning to a drawn prize reopens its result');
+        app.redraw();
+        assert(app.isDrawing && !get('result').open, 'redraw dismisses modal during animation');
+        win.clearTimeout(app.drawTimer);
+        app.drawTimer = null;
+        await app.completeDraw();
+        assert(get('result').matches(':modal'), 'redraw result reopens modal');
+        await app.nextDraw();
+        assert(!get('result').open && app.currentDrawIndex === 1, 'next prize closes modal and advances');
         assert(!get('syncGate').hidden === false, 'draw remains visible');
-        output.textContent = 'PASS: actual app public connection, settings, eligibility, draw, and result persistence';
+        output.textContent = 'PASS: actual app settings, eligibility, modal, redraw, and next prize';
     } catch (error) {
         output.textContent = 'FAIL: ' + (error.stack || error.message);
     }
