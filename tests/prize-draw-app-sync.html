@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Prize draw app integration test</title>
+<pre id="testResult">RUNNING</pre>
+<iframe id="appFrame" title="Synthetic prize draw"></iframe>
+<script>
+(async () => {
+    const output = document.getElementById('testResult');
+    const assert = (condition, text) => { if (!condition) throw new Error(text); };
+    const tick = () => new Promise(resolve => setTimeout(resolve, 30));
+    try {
+        let html = await (await fetch('../prize-draw-app.html')).text();
+        const sync = await (await fetch('../prize-draw-sync.js')).text();
+        html = html.replace(/<script src="https:\/\/[^"]+"><\/script>/g, '');
+        const stub = `
+            window.confirm = () => true;
+            window.alerts = [];
+            window.alert = text => window.alerts.push(text);
+            window.syntheticServer = null;
+            window.supabase = {createClient: () => ({
+                auth: {
+                    signInWithPassword: async () => ({data:{user:{id:'organizer'}},error:null}),
+                    signOut: async () => ({error:null})
+                },
+                rpc: async (name, args) => {
+                    const clone = value => JSON.parse(JSON.stringify(value));
+                    if (name === 'prize_draw_read') return {data:window.syntheticServer ? [clone(window.syntheticServer)] : [],error:null};
+                    if (name === 'prize_draw_initialize') {
+                        if (window.syntheticServer) return {data:null,error:{message:'already initialized'}};
+                        window.syntheticServer = {version:1,state:clone(args.p_state)};
+                    } else if (name === 'prize_draw_save') {
+                        if (window.syntheticServer.version !== args.p_expected_version) return {data:null,error:{message:'version conflict'}};
+                        window.syntheticServer = {version:window.syntheticServer.version+1,state:clone(args.p_state)};
+                    }
+                    return {data:[clone(window.syntheticServer)],error:null};
+                }
+            })};
+        `;
+        html = html.replace('<script src="prize-draw-sync.js"><\/script>',
+            '<script>' + stub + '\n' + sync + '<\/script>');
+        const frame = document.getElementById('appFrame');
+        const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
+        frame.srcdoc = html;
+        await ready;
+        const win = frame.contentWindow, doc = frame.contentDocument;
+        const get = id => doc.getElementById(id);
+        const app = win.eval('app');
+        get('syncKey').value = 'sb_publishable_test';
+        get('syncEmail').value = 'organizer@example.test';
+        get('syncPassword').value = 'synthetic';
+        get('syncSignIn').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
+        await tick();
+        get('syncEmpty').click(); await tick();
+        assert(get('syncGate').hidden, 'empty shared draw initialized');
+        get('settingsToggle').click();
+        get('participantName').value = 'Synthetic A';
+        get('participantCompany').value = 'PPL';
+        app.addParticipant();
+        get('participantName').value = 'Synthetic B';
+        get('participantCompany').value = 'Cathay Pacific';
+        app.addParticipant();
+        get('prizeName').value = 'Synthetic prize';
+        const ppl = [...get('newPrizeEligibility').querySelectorAll('input')].find(input => input.value === 'PPL');
+        ppl.click();
+        app.addPrize();
+        await app.saveSettings();
+        assert(get('draw').classList.contains('active'), 'saving returns to draw page');
+        assert(win.syntheticServer.state.participants.length === 2, 'settings saved remotely');
+        assert(app.getEligibleParticipants('PPL').length === 1, 'existing eligibility preserved');
+        app.startDraw();
+        win.clearTimeout(app.drawTimer);
+        app.drawTimer = null;
+        await app.completeDraw();
+        assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
+        assert(get('result').classList.contains('show'), 'committed result displayed');
+        assert(!get('syncGate').hidden === false, 'draw remains visible');
+        output.textContent = 'PASS: actual app sign-in, settings, eligibility, draw, and result persistence';
+    } catch (error) {
+        output.textContent = 'FAIL: ' + (error.stack || error.message);
+    }
+})();
+</script>
