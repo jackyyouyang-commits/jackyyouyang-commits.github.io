@@ -72,8 +72,8 @@
             top: 0;
             z-index: 2;
             pointer-events: none;
-            width: 4px;
-            height: 4px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             background: rgba(255, 255, 255, 0.7);
             animation: snowfall linear infinite;
@@ -1737,11 +1737,11 @@
         };
 
         function createSnowDots() {
-            const snowDotCount = 18;
+            const snowDotCount = 36;
 
             for (let i = 0; i < snowDotCount; i++) {
                 const dot = document.createElement('div');
-                const duration = 25 + Math.random() * 15;
+                const duration = 12 + Math.random() * 8;
                 dot.className = 'snow-dot';
                 dot.setAttribute('aria-hidden', 'true');
                 dot.style.left = Math.random() * 100 + '%';

@@ -44,6 +44,10 @@
         const get = id => doc.getElementById(id);
         const app = win.eval('app');
         await tick();
+        const snow = [...doc.querySelectorAll('.snow-dot')];
+        assert(snow.length > 18 && snow.every(dot =>
+            parseFloat(win.getComputedStyle(dot).width) > 4 &&
+            parseFloat(dot.style.animationDuration) < 25), 'snow is denser, larger, and faster');
         const logo = doc.querySelector('.brand-logo');
         const image = logo.querySelector('img');
         assert(image.complete && image.naturalWidth === 256 && image.alt === 'Cathay Pacific', 'provided logo loads with accessible text');
