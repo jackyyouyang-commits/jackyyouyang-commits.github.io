@@ -406,12 +406,28 @@
 
         .gift-box.drawing .gift-lid {
             transform-origin: 100px 75px;
-            animation: lid-pop 600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
+            animation: lid-pop 1600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
         }
 
         @keyframes lid-pop {
             0% { transform: translate(0, 0) rotate(0); opacity: 1; }
-            15%, 100% { transform: translate(68px, -68px) rotate(28deg); opacity: 1; }
+            6% { transform: translate(68px, -68px) rotate(28deg); opacity: 1; }
+            60% { transform: translate(60px, 65px) rotate(20deg); opacity: 1; }
+            68% { transform: translate(60px, 55px) rotate(20deg); opacity: 1; }
+            78%, 100% { transform: translate(60px, 65px) rotate(20deg); opacity: 1; }
+        }
+
+        .gift-lid-shadow {
+            opacity: 0;
+        }
+
+        .gift-box.drawing .gift-lid-shadow {
+            animation: lid-shadow 1600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
+        }
+
+        @keyframes lid-shadow {
+            0%, 45% { opacity: 0; }
+            60%, 100% { opacity: 0.18; }
         }
 
         .gift-opening {
@@ -481,6 +497,7 @@
             .gift-box.drawing,
             .gift-box.drawing svg,
             .gift-box.drawing .gift-lid,
+            .gift-box.drawing .gift-lid-shadow,
             .gift-box.drawing .gift-opening,
             .gift-box.drawing .gift-explosion,
             .gift-box.drawing .gift-sparkles > *,
@@ -850,6 +867,7 @@
                             <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
                                     <!-- Shadow -->
                                     <ellipse cx="100" cy="175" rx="70" ry="15" fill="rgba(0,0,0,0.1)"/>
+                                    <ellipse class="gift-lid-shadow" cx="165" cy="176" rx="48" ry="7" fill="#000"/>
                                 
                                     <!-- Box bottom -->
                                     <rect x="30" y="85" width="140" height="85" fill="#C41E3A" stroke="#8B1538" stroke-width="2.5" rx="5"/>
