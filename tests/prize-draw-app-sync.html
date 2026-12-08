@@ -34,7 +34,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=7"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=8"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -133,8 +133,8 @@
         assert(win.syntheticServer.state.year === '' && heading.textContent === '🎄 Cathay Pacific Christmas Party 🎄',
             'clearing year is saved and removes it from heading');
         const realSetTimeout = win.setTimeout;
-        let drawDelay;
-        win.setTimeout = (callback, delay) => { drawDelay = delay; return realSetTimeout(callback, delay); };
+        let drawDelay, drawCallback;
+        win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
         app.startDraw();
         win.setTimeout = realSetTimeout;
         assert(drawDelay === 5000 && get('giftBox').style.getPropertyValue('--draw-duration') === '5s',
@@ -184,8 +184,19 @@
             assert(svg.getAnimations().length > 0, 'gift glows during the draw');
         }
         win.clearTimeout(app.drawTimer);
-        app.drawTimer = null;
-        await app.completeDraw();
+        let revealDelay, revealCallback;
+        win.setTimeout = (callback, delay) => { revealDelay = delay; revealCallback = callback; return realSetTimeout(callback, delay); };
+        drawCallback();
+        win.setTimeout = realSetTimeout;
+        assert(revealDelay === 1000 && app.isDrawing && get('giftBox').classList.contains('reveal-wait'),
+            'draw pauses for one second after the effect');
+        assert(!get('result').open && win.syntheticServer.state.drawnPrizes.length === 0 &&
+            get('settingsToggle').disabled && get('nextPrizeBtn').disabled,
+            'result stays hidden and draw controls remain locked during the pause');
+        assert(win.getComputedStyle(get('giftBox')).animationName === 'none', 'box stops shaking during the pause');
+        win.clearTimeout(app.drawTimer);
+        await revealCallback();
+        assert(!get('giftBox').classList.contains('reveal-wait'), 'pause state is cleared after the result');
         assert(win.getComputedStyle(ribbons).opacity === '0', 'ribbons reset after the draw');
         assert(win.getComputedStyle(explosion).opacity === '0', 'explosion resets after the draw');
         assert(sparkles.every(spark => win.getComputedStyle(spark).opacity === '0'), 'sparkles reset after the draw');
@@ -209,7 +220,7 @@
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'closing preserves result');
         app.updateDrawInfo();
         assert(get('result').matches(':modal'), 'returning to a drawn prize reopens its result');
-        win.setTimeout = (callback, delay) => { drawDelay = delay; return realSetTimeout(callback, delay); };
+        win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
         app.redraw();
         win.setTimeout = realSetTimeout;
         assert(app.isDrawing && !get('result').open, 'redraw dismisses modal during animation');
@@ -223,8 +234,12 @@
             assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst again on redraw');
         }
         win.clearTimeout(app.drawTimer);
-        app.drawTimer = null;
-        await app.completeDraw();
+        win.setTimeout = (callback, delay) => { revealDelay = delay; revealCallback = callback; return realSetTimeout(callback, delay); };
+        drawCallback();
+        win.setTimeout = realSetTimeout;
+        assert(revealDelay === 1000 && !get('result').open && app.isDrawing, 'redraw also waits before revealing');
+        win.clearTimeout(app.drawTimer);
+        await revealCallback();
         assert(get('result').matches(':modal'), 'redraw result reopens modal');
         await app.nextDraw();
         assert(!get('result').open && app.currentDrawIndex === 1, 'next prize closes modal and advances');
@@ -247,7 +262,7 @@
         await app.saveSettings();
         assert(win.syntheticServer.state.shakeSeconds === 7 && app.shakeSeconds === 7,
             'shake duration is saved to shared settings');
-        win.setTimeout = (callback, delay) => { drawDelay = delay; return realSetTimeout(callback, delay); };
+        win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
         app.startDraw();
         win.setTimeout = realSetTimeout;
         assert(drawDelay === 7000 && get('giftBox').style.getPropertyValue('--draw-duration') === '7s',
@@ -261,8 +276,12 @@
             get('giftBox').style.setProperty('--draw-duration', '7s');
         }
         win.clearTimeout(app.drawTimer);
-        app.drawTimer = null;
-        await app.completeDraw();
+        win.setTimeout = (callback, delay) => { revealDelay = delay; revealCallback = callback; return realSetTimeout(callback, delay); };
+        drawCallback();
+        win.setTimeout = realSetTimeout;
+        assert(revealDelay === 1000 && !get('result').open, 'custom-duration draws also pause for one second');
+        win.clearTimeout(app.drawTimer);
+        await revealCallback();
         app.dismissResult();
         get('settingsToggle').click();
         const participantsButton = doc.querySelector('[aria-label="Remove all participants"]');

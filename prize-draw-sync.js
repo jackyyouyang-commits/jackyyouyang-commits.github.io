@@ -257,7 +257,7 @@ const prizeDrawSync = (() => {
         app.completeDraw = async function () {
             if (!this.isDrawing || busy) return;
             this.stopDrawMusic();
-            $('giftBox').classList.remove('drawing');
+            $('giftBox').classList.remove('drawing', 'reveal-wait');
             const index = this.currentDrawIndex;
             const prize = this.prizes[index];
             const eligible = prize ? this.getEligibleParticipants(prize.restriction, this.isRedrawing) : [];

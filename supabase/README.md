@@ -38,7 +38,8 @@ browser's saved settings. Back up remote state before making changes.
 The optional party year is shared with the draw; leave it blank to omit it from
 the heading. Existing draws without a saved year display no year.
 The shared shaking time defaults to five seconds and can be set to a whole
-number from 1 to 60 seconds.
+number from 1 to 60 seconds. The winner is revealed after a one-second pause
+following the animation.
 
 Saving settings resets the shared results after confirmation. A write requires
 the current server version; on a conflict, refresh and reconcile rather than

@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="prize-draw-sync.js?v=7"></script>
+    <script src="prize-draw-sync.js?v=8"></script>
     <style>
         * {
             margin: 0;
@@ -374,6 +374,10 @@
         .gift-box.drawing {
             animation: shake 0.7s ease-in-out infinite;
             cursor: not-allowed;
+        }
+
+        .gift-box.drawing.reveal-wait {
+            animation: none;
         }
 
         @keyframes shake {
@@ -1443,7 +1447,7 @@
                     clearTimeout(this.drawTimer);
                     this.drawTimer = null;
                     this.isDrawing = false;
-                    document.getElementById('giftBox').classList.remove('drawing');
+                    document.getElementById('giftBox').classList.remove('drawing', 'reveal-wait');
                     this.stopDrawMusic();
                 }
                 document.getElementById('result').classList.remove('show');
@@ -1545,7 +1549,7 @@
                             events: {
                                 'onReady': (event) => {
                                     this.drawMusicReady = true;
-                                    if (this.isDrawing) {
+                                    if (this.isDrawing && !giftBox.classList.contains('reveal-wait')) {
                                         try {
                                             event.target.playVideo();
                                         } catch (error) {
@@ -1565,8 +1569,12 @@
                 }
                 
                 this.drawTimer = setTimeout(() => {
-                    this.drawTimer = null;
-                    this.completeDraw();
+                    this.stopDrawMusic();
+                    giftBox.classList.add('reveal-wait');
+                    this.drawTimer = setTimeout(() => {
+                        this.drawTimer = null;
+                        return this.completeDraw();
+                    }, 1000);
                 }, this.shakeSeconds * 1000);
             },
 
@@ -1584,7 +1592,7 @@
             completeDraw() {
                 if (!this.isDrawing) return;
                 this.stopDrawMusic();
-                document.getElementById('giftBox').classList.remove('drawing');
+                document.getElementById('giftBox').classList.remove('drawing', 'reveal-wait');
                 
                 const index = this.currentDrawIndex;
                 const prize = this.prizes[index];
