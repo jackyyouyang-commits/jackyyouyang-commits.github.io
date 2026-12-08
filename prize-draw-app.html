@@ -62,8 +62,16 @@
             0% {
                 transform: translate3d(0, -10px, 0);
             }
+            95% {
+                opacity: 1;
+                transform: translate3d(var(--tx), var(--land-y), 0);
+            }
+            99% {
+                opacity: 0.8;
+            }
             100% {
-                transform: translate3d(var(--tx), 100vh, 0);
+                opacity: 0;
+                transform: translate3d(var(--tx), var(--land-y), 0);
             }
         }
 
@@ -89,9 +97,43 @@
             pointer-events: none;
         }
 
+        .snow-bank-front {
+            transform-box: view-box;
+            transform-origin: center bottom;
+            animation: snow-accumulate 30s linear forwards;
+        }
+
+        @keyframes snow-accumulate {
+            from { transform: scaleY(0.15); }
+            to { transform: scaleY(1); }
+        }
+
+        .snow-settling {
+            position: fixed;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #fff;
+            pointer-events: none;
+            z-index: 12;
+            animation: snow-settle 16s linear infinite;
+        }
+
+        @keyframes snow-settle {
+            0%, 92% { opacity: 0; transform: translateY(-30px); }
+            93% { opacity: 1; }
+            95%, 99% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(0); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
-            .snow-dot {
+            .snow-dot,
+            .snow-settling {
                 display: none;
+            }
+
+            .snow-bank-front {
+                animation: none;
             }
         }
 
@@ -863,7 +905,7 @@
 <body>
     <svg class="snow-bank" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 22 C45 4 90 9 136 21 C185 34 226 3 278 13 C327 22 357 29 405 17 C456 4 496 12 545 23 C590 33 640 5 686 14 C732 23 774 31 823 17 C875 2 936 13 1000 21 L1000 50 L0 50 Z" fill="#e1f3fc" stroke="#acd4e5" stroke-width="2"/>
-        <path d="M0 38 C90 25 139 42 225 33 C310 24 390 45 475 35 C560 24 650 43 735 34 C820 25 915 42 1000 32 L1000 50 L0 50 Z" fill="#f7fcff"/>
+        <path class="snow-bank-front" d="M0 38 C90 25 139 42 225 33 C310 24 390 45 475 35 C560 24 650 43 735 34 C820 25 915 42 1000 32 L1000 50 L0 50 Z" fill="#f7fcff"/>
     </svg>
     <!-- Music controlled via YouTube API -->
     <div id="youtubePlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
@@ -2025,18 +2067,67 @@
 
         function createSnowDots() {
             const snowDotCount = 720;
+            const bank = document.querySelector('.snow-bank');
+            const edge = bank.querySelector('path');
+            const edgeLength = edge.getTotalLength();
+            const surface = [];
+            // Sample the top edge so flakes land on the curved snowbank.
+            for (let i = 0; i <= 800; i++) {
+                const point = edge.getPointAtLength(edgeLength * i / 800);
+                surface.push({ x: point.x, y: point.y });
+                if (point.x >= 999) break;
+            }
+            const snow = [];
 
             for (let i = 0; i < snowDotCount; i++) {
                 const dot = document.createElement('div');
                 const duration = 12 + Math.random() * 8;
+                const delay = -Math.random() * duration;
+                const left = Math.random();
+                const drift = (Math.random() - 0.5) * 40;
                 dot.className = 'snow-dot';
                 dot.setAttribute('aria-hidden', 'true');
-                dot.style.left = Math.random() * 100 + '%';
+                dot.style.left = left * 100 + '%';
                 dot.style.animationDuration = duration + 's';
-                dot.style.animationDelay = -Math.random() * duration + 's';
-                dot.style.setProperty('--tx', (Math.random() - 0.5) * 40 + 'px');
+                dot.style.animationDelay = delay + 's';
+                dot.style.setProperty('--tx', drift + 'px');
                 document.body.appendChild(dot);
+                let settling = null;
+                // Show a few landing flakes above the page content.
+                if (i < 72) {
+                    settling = document.createElement('div');
+                    settling.className = 'snow-settling';
+                    settling.setAttribute('aria-hidden', 'true');
+                    settling.style.left = `calc(${left * 100}% + ${drift}px)`;
+                    settling.style.animationDuration = duration + 's';
+                    settling.style.animationDelay = delay + 's';
+                    document.body.appendChild(settling);
+                }
+                snow.push({ dot, left, drift, settling });
             }
+
+            let lastWidth = 0;
+            function updateLandings() {
+                const width = bank.getBoundingClientRect().width;
+                if (!width) return;
+                const height = bank.getBoundingClientRect().height;
+                for (const flake of snow) {
+                    if (width !== lastWidth) {
+                        const x = Math.max(0, Math.min(1000, (flake.left * width + flake.drift + 3.5) / width * 1000));
+                        const index = surface.findIndex(point => point.x >= x);
+                        const next = surface[index < 0 ? surface.length - 1 : index];
+                        const previous = surface[Math.max(0, (index < 0 ? surface.length - 1 : index) - 1)];
+                        const fraction = next.x === previous.x ? 0 : (x - previous.x) / (next.x - previous.x);
+                        flake.depth = 1 - (previous.y + (next.y - previous.y) * fraction) / 50;
+                    }
+                    const landing = `calc(100vh - ${(height * flake.depth).toFixed(2)}px - 7px)`;
+                    flake.dot.style.setProperty('--land-y', landing);
+                    if (flake.settling) flake.settling.style.top = landing;
+                }
+                lastWidth = width;
+            }
+            updateLandings();
+            window.addEventListener('resize', updateLandings);
         }
 
         const header = document.querySelector('.header');

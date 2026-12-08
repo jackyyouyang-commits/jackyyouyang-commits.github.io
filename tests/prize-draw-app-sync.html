@@ -49,6 +49,8 @@
             parseFloat(win.getComputedStyle(dot).width) > 4 &&
             parseFloat(dot.style.animationDuration) < 25), 'snow is denser, larger, and faster');
         const snowBank = doc.querySelector('.snow-bank');
+        const accumulatingSnow = doc.querySelector('.snow-bank-front');
+        const settlingSnow = [...doc.querySelectorAll('.snow-settling')];
         const snowBankStyle = win.getComputedStyle(snowBank);
         const snowBankBounds = snowBank.getBoundingClientRect();
         assert(snowBank.getAttribute('aria-hidden') === 'true' && snowBank.querySelectorAll('path').length >= 1 &&
@@ -57,7 +59,19 @@
             'decorative snow is piled at the bottom without blocking controls');
         if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             assert(snow.every(dot => win.getComputedStyle(dot).display === 'none') &&
+                settlingSnow.every(dot => win.getComputedStyle(dot).display === 'none') &&
                 snowBankStyle.display !== 'none', 'reduced motion hides falling snow but keeps the snowbank');
+            assert(accumulatingSnow.getAnimations().length === 0,
+                'snowbank stays still with reduced motion');
+        } else {
+            const accumulating = accumulatingSnow.getAnimations()[0];
+            assert(accumulating && settlingSnow.length === 72, 'snowbank and settling flakes are animated');
+            accumulating.pause();
+            accumulating.currentTime = 0;
+            const initialHeight = accumulatingSnow.getBoundingClientRect().height;
+            accumulating.currentTime = 30000;
+            assert(accumulatingSnow.getBoundingClientRect().height > initialHeight * 5,
+                'snow gradually piles up at the bottom');
         }
         const logo = doc.querySelector('.brand-logo');
         const image = logo.querySelector('img');
@@ -65,10 +79,45 @@
         for (const width of [375, 819]) {
             frame.width = width;
             await tick();
+            win.dispatchEvent(new win.Event('resize'));
             const logoBounds = logo.getBoundingClientRect();
             const shellBounds = doc.querySelector('.site-shell').getBoundingClientRect();
             assert(Math.abs((logoBounds.left + logoBounds.right - shellBounds.left - shellBounds.right) / 2) < 1,
                 'logo is centered at viewport width ' + width);
+            if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                const bankBounds = snowBank.getBoundingClientRect();
+                const edge = snowBank.querySelector('path');
+                const length = edge.getTotalLength();
+                const points = [];
+                for (let i = 0; i <= 800; i++) {
+                    const point = edge.getPointAtLength(length * i / 800);
+                    points.push(point);
+                    if (point.x >= 999) break;
+                }
+                for (const [index, flake] of snow.slice(0, 10).entries()) {
+                    const animation = flake.getAnimations()[0];
+                    const timing = animation.effect.getTiming();
+                    animation.pause();
+                    animation.currentTime = timing.delay + timing.duration * 2.96;
+                    const bounds = flake.getBoundingClientRect();
+                    const x = Math.max(0, Math.min(1000, (bounds.left + bounds.width / 2) / bankBounds.width * 1000));
+                    const point = points.reduce((nearest, candidate) =>
+                        Math.abs(candidate.x - x) < Math.abs(nearest.x - x) ? candidate : nearest);
+                    const surfaceY = bankBounds.top + point.y / 50 * bankBounds.height;
+                    const settling = settlingSnow[index];
+                    const settlingAnimation = settling.getAnimations()[0];
+                    const settlingTiming = settlingAnimation.effect.getTiming();
+                    settlingAnimation.pause();
+                    settlingAnimation.currentTime = settlingTiming.delay + settlingTiming.duration * 2.96;
+                    assert(Math.abs(bounds.bottom - surfaceY) < 3 &&
+                        Math.abs(settling.getBoundingClientRect().bottom - surfaceY) < 3 &&
+                        win.getComputedStyle(settling).zIndex === '12' &&
+                        win.getComputedStyle(settling).pointerEvents === 'none' &&
+                        settling.getAttribute('aria-hidden') === 'true' &&
+                        settlingTiming.delay === timing.delay && settlingTiming.duration === timing.duration,
+                        'flakes visibly land on the snowbank at viewport width ' + width);
+                }
+            }
         }
         frame.width = 375;
         await tick();
