@@ -439,8 +439,8 @@
         }
 
         @keyframes gift-open {
-            0%, 15% { opacity: 0; }
-            35%, 100% { opacity: 1; }
+            0% { opacity: 0; }
+            16%, 100% { opacity: 1; }
         }
 
         .gift-explosion {
@@ -454,8 +454,22 @@
 
         @keyframes gift-explode {
             0% { opacity: 0; transform: scale(0.1); }
-            30% { opacity: 1; transform: scale(1); }
+            16% { opacity: 1; transform: scale(1.4); }
             65%, 100% { opacity: 0.6; transform: scale(1.15); }
+        }
+
+        .gift-flash {
+            opacity: 0;
+        }
+
+        .gift-box.drawing .gift-flash {
+            animation: explosion-flash 600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
+        }
+
+        @keyframes explosion-flash {
+            0% { opacity: 0; }
+            16% { opacity: 1; }
+            45%, 100% { opacity: 0; }
         }
 
         .gift-sparkles > * {
@@ -470,7 +484,8 @@
 
         @keyframes sparkle-flight {
             0% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-            25%, 80% { opacity: 1; }
+            16% { opacity: 1; transform: translate(var(--spark-x), var(--spark-y)) scale(1.3); }
+            80% { opacity: 1; }
             100% { opacity: 0.7; transform: translate(var(--spark-x), var(--spark-y)) scale(1); }
         }
 
@@ -485,7 +500,7 @@
 
         @keyframes ribbon-burst {
             0% { opacity: 0; transform: translateY(8px) scale(0.15); }
-            20% { opacity: 1; }
+            16% { opacity: 1; transform: translateY(-12px) scale(1.25); }
             65%, 100% { opacity: 1; transform: translateY(-8px) scale(1); }
         }
 
@@ -500,6 +515,7 @@
             .gift-box.drawing .gift-lid-shadow,
             .gift-box.drawing .gift-opening,
             .gift-box.drawing .gift-explosion,
+            .gift-box.drawing .gift-flash,
             .gift-box.drawing .gift-sparkles > *,
             .gift-box.drawing .gift-ribbons {
                 animation: none;
@@ -886,6 +902,7 @@
                                     <rect x="94" y="90" width="6" height="85" fill="#00A65E" opacity="0.7" rx="2"/>
 
                                     <g class="gift-explosion">
+                                        <path class="gift-flash" d="M100 30 L107 67 L140 45 L123 72 L155 80 L124 87 L142 114 L108 96 L100 130 L92 96 L58 114 L76 87 L45 80 L77 72 L60 45 L93 67 Z" fill="#ffd740"/>
                                         <ellipse cx="100" cy="78" rx="45" ry="18" fill="#ffb300" opacity="0.3"/>
                                         <ellipse cx="100" cy="79" rx="29" ry="10" fill="#fff5be" opacity="0.85"/>
                                     </g>
@@ -902,6 +919,10 @@
                                         <circle cx="100" cy="85" r="3" fill="#00a65e" style="--spark-x:52px; --spark-y:-52px"/>
                                         <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:-18px; --spark-y:-70px"/>
                                         <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:20px; --spark-y:-65px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#e63946" style="--spark-x:-98px; --spark-y:-92px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#00a65e" style="--spark-x:95px; --spark-y:-90px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:-42px; --spark-y:-130px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:43px; --spark-y:-125px"/>
                                     </g>
                                     <g class="gift-ribbons" fill="none" stroke-linecap="round" stroke-width="5">
                                         <path d="M92 80 C76 60 59 64 48 36 S24 26 18 42" stroke="#E63946"/>
