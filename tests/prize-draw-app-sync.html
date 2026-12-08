@@ -45,9 +45,20 @@
         const app = win.eval('app');
         await tick();
         const snow = [...doc.querySelectorAll('.snow-dot')];
-        assert(snow.length === 72 && snow.every(dot =>
+        assert(snow.length === 720 && snow.every(dot =>
             parseFloat(win.getComputedStyle(dot).width) > 4 &&
             parseFloat(dot.style.animationDuration) < 25), 'snow is denser, larger, and faster');
+        const snowBank = doc.querySelector('.snow-bank');
+        const snowBankStyle = win.getComputedStyle(snowBank);
+        const snowBankBounds = snowBank.getBoundingClientRect();
+        assert(snowBank.getAttribute('aria-hidden') === 'true' && snowBank.querySelectorAll('path').length >= 1 &&
+            snowBankStyle.position === 'fixed' && snowBankStyle.pointerEvents === 'none' &&
+            snowBankBounds.height > 0 && Math.abs(snowBankBounds.bottom - win.innerHeight) < 1,
+            'decorative snow is piled at the bottom without blocking controls');
+        if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            assert(snow.every(dot => win.getComputedStyle(dot).display === 'none') &&
+                snowBankStyle.display !== 'none', 'reduced motion hides falling snow but keeps the snowbank');
+        }
         const logo = doc.querySelector('.brand-logo');
         const image = logo.querySelector('img');
         assert(image.complete && image.naturalWidth === 256 && image.alt === 'Cathay Pacific', 'provided logo loads with accessible text');

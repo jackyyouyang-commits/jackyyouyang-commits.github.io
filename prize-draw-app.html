@@ -22,7 +22,7 @@
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            padding: 20px;
+            padding: 20px 20px 60px;
             overflow-x: hidden;
             position: relative;
         }
@@ -77,6 +77,16 @@
             border-radius: 50%;
             background: rgba(255, 255, 255, 0.7);
             animation: snowfall linear infinite;
+        }
+
+        .snow-bank {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 34px;
+            z-index: 11;
+            pointer-events: none;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -851,6 +861,10 @@
     </style>
 </head>
 <body>
+    <svg class="snow-bank" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 22 C45 4 90 9 136 21 C185 34 226 3 278 13 C327 22 357 29 405 17 C456 4 496 12 545 23 C590 33 640 5 686 14 C732 23 774 31 823 17 C875 2 936 13 1000 21 L1000 50 L0 50 Z" fill="#e1f3fc" stroke="#acd4e5" stroke-width="2"/>
+        <path d="M0 38 C90 25 139 42 225 33 C310 24 390 45 475 35 C560 24 650 43 735 34 C820 25 915 42 1000 32 L1000 50 L0 50 Z" fill="#f7fcff"/>
+    </svg>
     <!-- Music controlled via YouTube API -->
     <div id="youtubePlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
     <div id="drawMusicPlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
@@ -2010,7 +2024,7 @@
         };
 
         function createSnowDots() {
-            const snowDotCount = 72;
+            const snowDotCount = 720;
 
             for (let i = 0; i < snowDotCount; i++) {
                 const dot = document.createElement('div');
