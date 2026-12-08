@@ -336,7 +336,13 @@
         await revealCallback();
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
         assert(get('result').open && get('result').matches(':modal'), 'committed result is a modal dialog');
-        assert(get('result').contains(doc.activeElement), 'modal receives keyboard focus');
+        assert(doc.activeElement === get('resultTitle') && get('result').scrollTop === 0,
+            'winner title receives focus without scrolling past the result');
+        assert(parseFloat(win.getComputedStyle(get('resultTitle')).fontSize) === 64 &&
+            parseFloat(win.getComputedStyle(get('winnerText')).fontSize) === 48 &&
+            parseFloat(win.getComputedStyle(get('companyText')).fontSize) === 48 &&
+            Math.abs(parseFloat(win.getComputedStyle(get('nextBtn')).fontSize) - 35.2) < 0.1,
+            'winner heading, details, and action text are twice as large');
         assert(get('result').classList.contains('reveal-pop'), 'newly saved winner uses the gift reveal');
         if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             assert(get('result').getAnimations().length === 0, 'winner reveal respects reduced motion');
@@ -370,6 +376,12 @@
         const bounds = get('result').getBoundingClientRect();
         assert(bounds.left >= 0 && bounds.right <= win.innerWidth &&
             bounds.top >= 0 && bounds.bottom <= win.innerHeight, 'modal fits a mobile viewport');
+        frame.width = 1600;
+        await tick();
+        assert(Math.abs(get('result').getBoundingClientRect().width - 1200) < 1,
+            'winner dialog expands to twice its previous desktop width');
+        frame.width = 375;
+        await tick();
         assert(!get('closeResultBtn'), 'close button is absent');
         get('result').dispatchEvent(new win.MouseEvent('click', {
             bubbles: true, clientX: bounds.left + 5, clientY: bounds.top + 5
