@@ -155,8 +155,8 @@
             [...path.getAttribute('d').matchAll(/M(-?[\d.]+) (-?[\d.]+)/g)]
                 .map(match => [Number(match[1]), Number(match[2])]));
         assert(positions.some(([x]) => x < -100) && positions.some(([x]) => x > 300) &&
-            positions.some(([, y]) => y < -80) && positions.some(([, y]) => y > 250),
-            'sparkles spread widely in every direction');
+            positions.some(([, y]) => y < -110) && positions.every(([, y]) => y < 85),
+            'sparkles spread widely above the box');
         assert(win.getComputedStyle(explosion).opacity === '0', 'explosion is hidden before the pop');
         assert(win.getComputedStyle(flash).opacity === '0', 'flash is hidden before the pop');
         assert(win.getComputedStyle(opening).opacity === '0', 'box opening is hidden before the pop');
@@ -207,16 +207,33 @@
                 Number(win.getComputedStyle(lid).opacity) > 0.9, 'lid flies away intact within 100ms');
             openingAnimation.currentTime = 4800;
             assert(Number(win.getComputedStyle(opening).opacity) > 0.9, 'open box is visible');
-            sparkleAnimations.forEach(animation => { animation.currentTime = 4850; });
-            const earlyTransforms = sparkleGroups.map(group => new win.DOMMatrix(win.getComputedStyle(group).transform));
-            sparkleAnimations.forEach(animation => { animation.currentTime = 5500; });
-            const laterTransforms = sparkleGroups.map(group => new win.DOMMatrix(win.getComputedStyle(group).transform));
-            assert(laterTransforms.every((transform, index) => transform.a > earlyTransforms[index].a) &&
-                laterTransforms.some(transform => transform.m41 > 10) &&
-                laterTransforms.some(transform => transform.m41 < -10) &&
-                laterTransforms.some(transform => transform.m42 > 10) &&
-                laterTransforms.some(transform => transform.m42 < -10),
-                'sparkles continue flying in different directions during the reveal');
+            get('giftBox').classList.add('reveal-wait');
+            const prizeTitle = get('currentPrize').textContent;
+            for (const width of [375, 819]) {
+                frame.width = width;
+                await tick();
+                for (const title of [prizeTitle, 'A long synthetic prize name '.repeat(6)]) {
+                    get('currentPrize').textContent = title;
+                    app.updateSparkleHeight();
+                    sparkleAnimations.forEach(animation => { animation.currentTime = 4960; });
+                    const topAtPeak = Math.min(...sparkleGroups.map(group => group.getBoundingClientRect().top));
+                    const infoBounds = get('drawInfo').getBoundingClientRect();
+                    assert(Math.abs(topAtPeak - (infoBounds.top + infoBounds.height / 2)) < 12,
+                        'sparkles reach the prize counter at viewport width ' + width);
+                    sparkleAnimations.forEach(animation => { animation.currentTime = 5900; });
+                    const topAfterFall = Math.min(...sparkleGroups.map(group => group.getBoundingClientRect().top));
+                    const fallTransforms = sparkleGroups.map(group => new win.DOMMatrix(win.getComputedStyle(group).transform));
+                    assert(topAfterFall > topAtPeak + 75 &&
+                        fallTransforms.some(transform => transform.m41 > 10) &&
+                        fallTransforms.some(transform => transform.m41 < -10),
+                        'sparkles descend and drift apart after reaching the counter at viewport width ' + width);
+                }
+            }
+            get('currentPrize').textContent = prizeTitle;
+            frame.width = 375;
+            await tick();
+            app.updateSparkleHeight();
+            get('giftBox').classList.remove('reveal-wait');
             assert(svg.getAnimations().length > 0, 'gift glows during the draw');
             [lidAnimation, openingAnimation, explosionAnimation, flashAnimation, ...sparkleAnimations]
                 .forEach(animation => { animation.currentTime = 5000; });
