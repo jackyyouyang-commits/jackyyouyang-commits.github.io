@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="prize-draw-sync.js?v=9"></script>
+    <script src="prize-draw-sync.js?v=10"></script>
     <style>
         * {
             margin: 0;
@@ -544,12 +544,28 @@
             animation: slideIn 0.5s ease-out;
         }
 
+        .result.show.reveal-pop {
+            animation: winner-pop 0.9s ease-out both;
+        }
+
+        .result.show.reveal-preparing {
+            animation: none;
+        }
+
+        @keyframes winner-pop {
+            0% { opacity: 0.25; transform: translate(var(--reveal-x), var(--reveal-y)) rotate(-270deg) scale(0.08); }
+            20% { opacity: 1; }
+            75% { opacity: 1; transform: translate(0, 0) rotate(12deg) scale(1.05); }
+            100% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+        }
+
         .result::backdrop {
             background: rgba(0, 0, 0, 0.55);
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .result.show {
+            .result.show,
+            .result.show.reveal-pop {
                 animation: none;
             }
         }
@@ -1077,6 +1093,7 @@
             oneWinPerParticipant: true,
             isDrawing: false,
             isRedrawing: false,
+            pendingResultReveal: false,
             youtubePlayer: null,
             drawMusicPlayer: null,
             drawMusicReady: false,
@@ -1183,8 +1200,18 @@
                     if (this.isDrawing) this.updateSparkleHeight();
                 });
                 document.getElementById('result').addEventListener('close', event => {
-                    if (!event.currentTarget.open) event.currentTarget.classList.remove('show');
+                    if (!event.currentTarget.open) {
+                        event.currentTarget.classList.remove('show', 'reveal-pop');
+                        if (!this.isDrawing) this.finishResultReveal();
+                    }
                 });
+                const finishWinnerAnimation = event => {
+                    if (!this.isDrawing && event.target === event.currentTarget && event.animationName === 'winner-pop') {
+                        this.finishResultReveal();
+                    }
+                };
+                document.getElementById('result').addEventListener('animationend', finishWinnerAnimation);
+                document.getElementById('result').addEventListener('animationcancel', finishWinnerAnimation);
                 document.getElementById('result').addEventListener('click', event => {
                     if (event.target !== event.currentTarget) return;
                     const bounds = event.currentTarget.getBoundingClientRect();
@@ -1577,9 +1604,30 @@
                 document.getElementById('companyText').textContent = draw ? draw.winner.company : '';
                 const showResult = !!draw && !this.isDrawing && !this.isRedrawing &&
                     document.getElementById('draw').classList.contains('active');
+                const reveal = showResult && !result.open && this.pendingResultReveal;
+                if (reveal) result.classList.add('reveal-preparing');
+                else if (!result.open) result.classList.remove('reveal-pop', 'reveal-preparing');
                 result.classList.toggle('show', showResult);
-                if (showResult && !result.open) result.showModal();
-                else if (!showResult && result.open) result.close();
+                if (showResult && !result.open) {
+                    result.showModal();
+                    if (reveal) {
+                        const dialogBounds = result.getBoundingClientRect();
+                        const giftBounds = document.querySelector('#giftBox svg').getBoundingClientRect();
+                        result.style.setProperty('--reveal-x',
+                            (giftBounds.left + giftBounds.width / 2 - (dialogBounds.left + dialogBounds.width / 2)) + 'px');
+                        result.style.setProperty('--reveal-y',
+                            (giftBounds.top + giftBounds.height * 0.425 - (dialogBounds.top + dialogBounds.height / 2)) + 'px');
+                        result.classList.add('reveal-pop');
+                        result.classList.remove('reveal-preparing');
+                        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) this.finishResultReveal();
+                    }
+                    this.pendingResultReveal = false;
+                }
+                else if (!showResult && result.open) {
+                    result.close();
+                    result.classList.remove('reveal-pop', 'reveal-preparing');
+                    this.finishResultReveal();
+                }
                 document.getElementById('previousPrizeBtn').disabled = this.isDrawing || !this.prizes.length || index <= 0;
                 document.getElementById('nextPrizeBtn').disabled = this.isDrawing || !this.prizes.length || index >= this.prizes.length - 1;
                 document.getElementById('settingsToggle').disabled = this.isDrawing;
@@ -1598,8 +1646,13 @@
 
             dismissResult() {
                 const result = document.getElementById('result');
-                result.classList.remove('show');
+                result.classList.remove('show', 'reveal-pop');
                 if (result.open) result.close();
+                this.finishResultReveal();
+            },
+
+            finishResultReveal() {
+                document.getElementById('giftBox').classList.remove('drawing', 'reveal-wait');
             },
 
             updateSparkleHeight() {
@@ -1676,11 +1729,11 @@
             completeDraw() {
                 if (!this.isDrawing) return;
                 this.stopDrawMusic();
-                document.getElementById('giftBox').classList.remove('drawing', 'reveal-wait');
                 
                 const index = this.currentDrawIndex;
                 const prize = this.prizes[index];
                 if (!prize) {
+                    this.finishResultReveal();
                     this.isDrawing = false;
                     if (this.isRedrawing) document.getElementById('result').classList.add('show');
                     this.isRedrawing = false;
@@ -1691,6 +1744,7 @@
                 const eligible = this.getEligibleParticipants(prize.restriction);
                 
                 if (eligible.length === 0) {
+                    this.finishResultReveal();
                     this.isDrawing = false;
                     if (this.isRedrawing) document.getElementById('result').classList.add('show');
                     this.isRedrawing = false;
@@ -1703,6 +1757,7 @@
                 this.rememberDrawnParticipants(this.drawnParticipantHistory, this.drawnPrizes, winner);
                 this.drawnPrizes[index] = { prize, winner };
                 this.isRedrawing = false;
+                this.pendingResultReveal = true;
                 
                 document.getElementById('winnerText').textContent = winner.name;
                 document.getElementById('companyText').textContent = winner.company;

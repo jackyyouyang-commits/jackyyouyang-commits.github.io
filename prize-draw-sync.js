@@ -271,11 +271,11 @@ const prizeDrawSync = (() => {
         app.completeDraw = async function () {
             if (!this.isDrawing || busy) return;
             this.stopDrawMusic();
-            $('giftBox').classList.remove('drawing', 'reveal-wait');
             const index = this.currentDrawIndex;
             const prize = this.prizes[index];
             const eligible = prize ? this.getEligibleParticipants(prize.restriction) : [];
             if (!eligible.length) {
+                $('giftBox').classList.remove('drawing', 'reveal-wait');
                 this.isDrawing = false;
                 this.isRedrawing = false;
                 this.updateDrawInfo();
@@ -289,8 +289,10 @@ const prizeDrawSync = (() => {
             setBusy(true);
             try {
                 await save(state);
+                this.pendingResultReveal = true;
                 this.createFallingRibbons();
             } catch (error) {
+                $('giftBox').classList.remove('drawing', 'reveal-wait');
                 showSyncFailure('The draw was not confirmed: ' + errorText(error) + '. Use Retry connection to inspect the shared result.');
                 alert('The draw was not confirmed: ' + errorText(error) +
                     '. Refresh to inspect the shared result before trying again.');

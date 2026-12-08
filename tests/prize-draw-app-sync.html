@@ -34,7 +34,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=9"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=10"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -269,15 +269,38 @@
         }
         win.clearTimeout(app.drawTimer);
         await revealCallback();
-        assert(!get('giftBox').classList.contains('reveal-wait'), 'pause state is cleared after the result');
+        assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
+        assert(get('result').open && get('result').matches(':modal'), 'committed result is a modal dialog');
+        assert(get('result').contains(doc.activeElement), 'modal receives keyboard focus');
+        assert(get('result').classList.contains('reveal-pop'), 'newly saved winner uses the gift reveal');
+        if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            assert(get('result').getAnimations().length === 0, 'winner reveal respects reduced motion');
+        } else {
+            assert(get('giftBox').classList.contains('reveal-wait'), 'gift stays open during the winner reveal');
+            const revealAnimation = get('result').getAnimations()[0];
+            assert(revealAnimation && revealAnimation.animationName === 'winner-pop', 'winner pops and spins out of the box');
+            revealAnimation.pause();
+            revealAnimation.currentTime = 0;
+            const start = get('result').getBoundingClientRect();
+            const gift = svg.getBoundingClientRect();
+            assert(Math.abs((start.left + start.right) / 2 - (gift.left + gift.width / 2)) < 2 &&
+                Math.abs((start.top + start.bottom) / 2 - (gift.top + gift.height * 0.425)) < 2 &&
+                Math.max(start.width, start.height) <
+                    Math.max(get('result').offsetWidth, get('result').offsetHeight) * 0.1,
+                'winner starts small at the gift opening');
+            revealAnimation.currentTime = 900;
+            const finish = get('result').getBoundingClientRect();
+            assert(Math.abs((finish.left + finish.right) / 2 - doc.documentElement.clientWidth / 2) < 2 &&
+                Math.abs((finish.top + finish.bottom) / 2 - doc.documentElement.clientHeight / 2) < 2,
+                'winner finishes centered at full size');
+            get('result').dispatchEvent(new win.AnimationEvent('animationend', {animationName:'winner-pop'}));
+        }
+        assert(!get('giftBox').classList.contains('reveal-wait'), 'gift resets after the winner reveal');
         assert(win.getComputedStyle(explosion).opacity === '0', 'explosion resets after the draw');
         assert(win.getComputedStyle(flash).opacity === '0', 'flash resets after the draw');
         assert(win.getComputedStyle(opening).opacity === '0', 'box opening resets after the draw');
         assert(win.getComputedStyle(lidShadow).opacity === '0', 'lid shadow resets after the draw');
         assert(sparkleGroups.every(group => win.getComputedStyle(group).opacity === '0'), 'sparkles reset after the draw');
-        assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
-        assert(get('result').open && get('result').matches(':modal'), 'committed result is a modal dialog');
-        assert(get('result').contains(doc.activeElement), 'modal receives keyboard focus');
         assert(win.getComputedStyle(get('result'), '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)', 'modal has a visible backdrop');
         const bounds = get('result').getBoundingClientRect();
         assert(bounds.left >= 0 && bounds.right <= win.innerWidth &&
@@ -340,10 +363,17 @@
         app.dismissResult();
         app.updateDrawInfo();
         assert(get('result').matches(':modal'), 'returning to a drawn prize reopens its result');
+        assert(!get('result').classList.contains('reveal-pop'), 'reopening an existing result does not replay the gift reveal');
+        frame.width = 819;
+        await tick();
         win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
         app.redraw();
         win.setTimeout = realSetTimeout;
         assert(app.isDrawing && !get('result').open, 'redraw dismisses modal during animation');
+        get('result').dispatchEvent(new win.AnimationEvent('animationcancel', {animationName:'winner-pop'}));
+        await tick();
+        assert(get('giftBox').classList.contains('drawing'),
+            'closing or cancelling the previous reveal does not stop a new draw');
         assert(drawDelay === 5000, 'redraw uses the same shake duration');
         assert(sparkleGroups.every(group => win.getComputedStyle(group).opacity === '0'), 'redraw restarts with sparkles hidden');
         assert(win.getComputedStyle(explosion).opacity === '0', 'redraw restarts with explosion hidden');
@@ -366,6 +396,19 @@
             win.syntheticServer.state.drawnParticipantHistory.some(person => person.name === 'Synthetic A') &&
             !app.getEligibleParticipants('').some(person => person.name === 'Synthetic A'),
             'redraw chooses a new winner and retains the former winner in history');
+        assert(get('result').classList.contains('reveal-pop'), 'redraw uses the gift reveal');
+        if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const animation = get('result').getAnimations()[0];
+            animation.pause();
+            animation.currentTime = 0;
+            const start = get('result').getBoundingClientRect();
+            const gift = svg.getBoundingClientRect();
+            assert(Math.abs((start.left + start.right) / 2 - (gift.left + gift.width / 2)) < 2 &&
+                Math.abs((start.top + start.bottom) / 2 - (gift.top + gift.height * 0.425)) < 2,
+                'redraw reveal starts at the gift on a wider viewport');
+        }
+        frame.width = 375;
+        await tick();
         await app.nextDraw();
         assert(!get('result').open && app.currentDrawIndex === 1, 'next prize closes modal and advances');
         assert(!get('syncGate').hidden === false, 'draw remains visible');
