@@ -152,6 +152,32 @@
         app.editPrize(0);
         assert(get('editPrizeEligibility').querySelector('legend').textContent === 'Eligible partners', 'edit prize legend uses partner wording');
         assert(doc.activeElement === get('editPrizeName'), 'prize name receives focus when editing');
+        const participantText = doc.querySelector('.participant-item span');
+        participantText.textContent = 'LongSyntheticParticipantAndCompany'.repeat(6);
+        for (const [width, height] of [[320, 568], [375, 667], [768, 1024], [820, 1180], [1024, 768], [844, 390]]) {
+            frame.width = width;
+            frame.height = height;
+            await tick();
+            win.dispatchEvent(new win.Event('resize'));
+            for (const element of doc.querySelectorAll('.toolbar button, .header h1, #settings input, #settings button, #settings fieldset, #settings .participant-item, #settings .prize-item')) {
+                if (!element.getClientRects().length) continue;
+                const bounds = element.getBoundingClientRect();
+                assert(bounds.left >= -1 && bounds.right <= width + 1,
+                    'settings controls fit the viewport at ' + width + 'x' + height);
+                if (element.tagName === 'BUTTON') assert(bounds.height >= 44, 'settings buttons are touch-friendly');
+                if (element.tagName === 'INPUT' && element.type !== 'checkbox') {
+                    assert(bounds.height >= 44, 'settings inputs are touch-friendly');
+                }
+            }
+            assert(participantText.scrollWidth <= participantText.clientWidth + 1,
+                'long participant text wraps at ' + width + 'x' + height);
+            if (width <= 768) assert(parseFloat(win.getComputedStyle(heading).fontSize) >= 24,
+                'phone and tablet headings remain readable');
+        }
+        app.updateParticipantsList();
+        frame.width = 375;
+        frame.height = 667;
+        await tick();
         get('editPrizeName').value = '  Updated & "Synthetic" prize  ';
         app.updatePrizesList();
         assert(get('editPrizeName').value === '  Updated & "Synthetic" prize  ', 'prize name draft survives rerender');
@@ -169,11 +195,25 @@
         assert(app.prizes[0].name === 'Updated & "Synthetic" prize', 'cancelling preserves the name');
         await app.saveSettings();
         assert(get('draw').classList.contains('active'), 'saving returns to draw page');
-        assert(get('drawInfo').classList.contains('has-prize') &&
-            Math.abs(parseFloat(win.getComputedStyle(get('drawInfo')).fontSize) - 41.6) < 0.1 &&
+        assert(get('drawInfo').classList.contains('has-prize'), 'prize counter is displayed');
+        for (const width of [320, 375, 768, 820, 1024]) {
+            frame.width = width;
+            await tick();
+            win.dispatchEvent(new win.Event('resize'));
+            for (const element of [heading, get('drawInfo'), get('currentPrize'), get('giftBox'),
+                get('previousPrizeBtn'), get('nextPrizeBtn')]) {
+                const bounds = element.getBoundingClientRect();
+                assert(bounds.left >= -1 && bounds.right <= width + 1, 'draw layout fits at viewport width ' + width);
+            }
+            if (width === 375) assert(get('previousPrizeBtn').getBoundingClientRect().height <= 45,
+                'prize navigation labels fit on one line on a typical phone');
+        }
+        assert(Math.abs(parseFloat(win.getComputedStyle(get('drawInfo')).fontSize) - 41.6) < 0.1 &&
             Math.abs(parseFloat(win.getComputedStyle(get('currentPrize')).fontSize) - 48) < 0.1 &&
             Math.abs(parseFloat(win.getComputedStyle(get('giftBox')).marginTop) - (80 - 5 * 4 / 3)) < 0.1,
-            'prize labels are twice as large and the gift is positioned five points higher');
+            'larger screens retain the enlarged prize labels and raised gift');
+        frame.width = 375;
+        await tick();
         assert(win.syntheticServer.state.participants.length === 3, 'settings saved remotely');
         assert(win.syntheticServer.state.year === '2030' && heading.textContent === '🎄 Cathay Pacific Christmas Party 2030 🎄',
             'year is saved remotely and displayed');
@@ -373,6 +413,30 @@
         assert(win.getComputedStyle(lidShadow).opacity === '0', 'lid shadow resets after the draw');
         assert(sparkleGroups.every(group => win.getComputedStyle(group).opacity === '0'), 'sparkles reset after the draw');
         assert(win.getComputedStyle(get('result'), '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)', 'modal has a visible backdrop');
+        const winnerName = get('winnerText').textContent;
+        const winnerCompany = get('companyText').textContent;
+        get('winnerText').textContent = 'LongSyntheticWinnerName'.repeat(4);
+        get('companyText').textContent = 'LongSyntheticCompanyName'.repeat(4);
+        for (const [width, height] of [[320, 568], [375, 667], [768, 1024], [820, 1180], [1024, 768], [844, 390]]) {
+            frame.width = width;
+            frame.height = height;
+            await tick();
+            const result = get('result');
+            const rect = result.getBoundingClientRect();
+            assert(rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= height &&
+                result.scrollWidth <= result.clientWidth + 1, 'winner dialog fits ' + width + 'x' + height);
+            get('resultTitle').focus();
+            get('nextBtn').focus();
+            const action = get('nextBtn').getBoundingClientRect();
+            assert(action.top >= rect.top && action.bottom <= rect.bottom && action.height >= 44,
+                'winner actions remain reachable at ' + width + 'x' + height);
+        }
+        get('winnerText').textContent = winnerName;
+        get('companyText').textContent = winnerCompany;
+        frame.width = 375;
+        frame.height = 667;
+        get('result').scrollTop = 0;
+        await tick();
         const bounds = get('result').getBoundingClientRect();
         assert(bounds.left >= 0 && bounds.right <= win.innerWidth &&
             bounds.top >= 0 && bounds.bottom <= win.innerHeight, 'modal fits a mobile viewport');

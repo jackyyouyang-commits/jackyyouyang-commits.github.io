@@ -351,6 +351,7 @@
             border: 1px solid #ccc;
             border-radius: 8px;
             margin: 10px 0;
+            min-width: 0;
             padding: 10px;
         }
 
@@ -361,11 +362,14 @@
             margin-right: 16px;
             gap: 8px;
             cursor: pointer;
+            max-width: 100%;
+            overflow-wrap: anywhere;
         }
 
         .eligibility-options input {
             width: 20px;
             height: 20px;
+            flex-shrink: 0;
         }
 
         .draw-rule {
@@ -872,11 +876,13 @@
 
         @media (max-width: 768px) {
             body {
-                padding: 10px;
+                padding: 10px 10px 60px;
             }
 
             .header h1 {
                 font-size: 1.8em;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
 
             .content {
@@ -892,6 +898,28 @@
                 width: 100%;
             }
 
+            .item-editor label input {
+                display: block;
+                width: 100%;
+            }
+
+            .prize-navigation button {
+                flex: 1 1 130px;
+                padding: 12px;
+            }
+
+            .draw-info.has-prize {
+                font-size: clamp(1.7rem, 8vw, 2.6rem);
+            }
+
+            .current-prize {
+                font-size: clamp(1.9rem, 9vw, 3rem);
+            }
+
+            .gift-box {
+                margin-top: calc(55px - 5pt);
+            }
+
             .result {
                 padding: 20px 15px;
             }
@@ -904,6 +932,26 @@
 
             .empty-state {
                 padding: 20px 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .participant-item,
+            .prize-item {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .item-actions button {
+                flex: 1 1 0;
+            }
+        }
+
+        @media (hover: none) {
+            button:hover,
+            .gift-box:hover:not(.drawing) {
+                transform: none;
             }
         }
     </style>
@@ -2149,6 +2197,7 @@
         function fitHeading() {
             headingText.selectNodeContents(heading);
             heading.style.fontSize = '';
+            if (getComputedStyle(heading).whiteSpace !== 'nowrap') return;
             const maxSize = parseFloat(getComputedStyle(heading).fontSize);
             const availableWidth = heading.clientWidth - 8;
             if (headingText.getBoundingClientRect().width <= availableWidth) return;
