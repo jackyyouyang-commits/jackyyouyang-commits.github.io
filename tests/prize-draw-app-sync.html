@@ -34,7 +34,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=11"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=12"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -376,6 +376,24 @@
         const bounds = get('result').getBoundingClientRect();
         assert(bounds.left >= 0 && bounds.right <= win.innerWidth &&
             bounds.top >= 0 && bounds.bottom <= win.innerHeight, 'modal fits a mobile viewport');
+        const ribbons = get('ribbonContainer');
+        assert(get('result').contains(ribbons) && ribbons.getAttribute('aria-hidden') === 'true' &&
+            win.getComputedStyle(ribbons).pointerEvents === 'none', 'ribbons are decorative and inside the modal');
+        if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            assert(ribbons.children.length === 0 && win.getComputedStyle(ribbons).display === 'none',
+                'falling ribbons respect reduced motion');
+        } else {
+            assert(ribbons.children.length === 20, 'winner dialog starts a bounded ribbon celebration');
+            const ribbon = ribbons.firstElementChild;
+            const animation = ribbon.getAnimations()[0];
+            const timing = animation.effect.getTiming();
+            assert(timing.iterations === Infinity, 'ribbons keep falling while the dialog is open');
+            animation.pause();
+            animation.currentTime = timing.delay + timing.duration * 5.5;
+            const ribbonBounds = ribbon.getBoundingClientRect();
+            assert(ribbonBounds.top > bounds.top && ribbonBounds.top < bounds.bottom,
+                'ribbons remain visible inside the modal after multiple falls');
+        }
         frame.width = 1600;
         await tick();
         assert(Math.abs(get('result').getBoundingClientRect().width - 600) < 1,
@@ -392,6 +410,7 @@
         }));
         await tick();
         assert(!get('result').open && !get('result').classList.contains('show'), 'backdrop dismisses result without changing it');
+        assert(ribbons.children.length === 0, 'closing the dialog stops and clears the ribbons');
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'closing preserves result');
         assert(app.getEligibleParticipants('').length === 2 &&
             app.getEligibleParticipants('')[0].name === 'Synthetic B' &&
@@ -440,13 +459,20 @@
         app.dismissResult();
         app.updateDrawInfo();
         assert(get('result').matches(':modal'), 'returning to a drawn prize reopens its result');
+        assert(ribbons.children.length === (win.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 20),
+            'reopening a winner restarts one ribbon celebration');
         assert(!get('result').classList.contains('reveal-pop'), 'reopening an existing result does not replay the gift reveal');
+        get('result').close();
+        await tick();
+        assert(ribbons.children.length === 0, 'native dialog close stops the celebration');
+        app.updateDrawInfo();
         frame.width = 819;
         await tick();
         win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
         app.redraw();
         win.setTimeout = realSetTimeout;
         assert(app.isDrawing && !get('result').open, 'redraw dismisses modal during animation');
+        assert(ribbons.children.length === 0, 'redraw stops the previous celebration');
         get('result').dispatchEvent(new win.AnimationEvent('animationcancel', {animationName:'winner-pop'}));
         await tick();
         assert(get('giftBox').classList.contains('drawing'),
@@ -488,6 +514,7 @@
         await tick();
         await app.nextDraw();
         assert(!get('result').open && app.currentDrawIndex === 1, 'next prize closes modal and advances');
+        assert(ribbons.children.length === 0, 'advancing stops the ribbon celebration');
         assert(!get('syncGate').hidden === false, 'draw remains visible');
         win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
         app.startDraw();

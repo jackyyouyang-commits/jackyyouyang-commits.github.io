@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="prize-draw-sync.js?v=11"></script>
+    <script src="prize-draw-sync.js?v=12"></script>
     <style>
         * {
             margin: 0;
@@ -635,13 +635,14 @@
         }
 
         #ribbonContainer {
-            position: fixed;
+            position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
+            overflow: hidden;
             pointer-events: none;
-            z-index: 500;
+            z-index: 1;
         }
 
         .falling-ribbon {
@@ -651,7 +652,11 @@
             background: linear-gradient(135deg, #007662 0%, #00A085 100%);
             top: -60px;
             opacity: 0.8;
-            animation: fall linear forwards;
+            animation: fall linear infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #ribbonContainer { display: none; }
         }
 
         .falling-ribbon.red {
@@ -688,7 +693,7 @@
                 opacity: 0.9;
             }
             100% {
-                top: 100vh;
+                top: 100%;
                 opacity: 0;
                 transform: translateX(100px) rotateZ(360deg);
             }
@@ -704,7 +709,7 @@
                 opacity: 0.9;
             }
             100% {
-                top: 100vh;
+                top: 100%;
                 opacity: 0;
                 transform: translateX(-100px) rotateZ(-360deg);
             }
@@ -912,7 +917,6 @@
     <div id="youtubePlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
     <div id="drawMusicPlayer" style="display: none; position: fixed; bottom: -1000px; left: -1000px;"></div>
 
-    <div id="ribbonContainer"></div>
 
     <div class="site-shell">
     <div class="brand-logo"><img src="assets/cathay-pacific-logo.png" alt="Cathay Pacific"></div>
@@ -1009,6 +1013,7 @@
                         </button>
 
                         <dialog class="result" id="result" aria-labelledby="resultTitle">
+                            <div id="ribbonContainer" aria-hidden="true"></div>
                             <h2 id="resultTitle" tabindex="-1" autofocus>🎉 Lucky Winner is! 🎉</h2>
                             <div class="result-content">
                                 <div class="result-label"></div>
@@ -1263,6 +1268,7 @@
                 });
                 document.getElementById('result').addEventListener('close', event => {
                     if (!event.currentTarget.open) {
+                        this.stopFallingRibbons();
                         event.currentTarget.classList.remove('show', 'reveal-pop');
                         if (!this.isDrawing) this.finishResultReveal();
                     }
@@ -1672,6 +1678,7 @@
                 result.classList.toggle('show', showResult);
                 if (showResult && !result.open) {
                     result.showModal();
+                    this.createFallingRibbons();
                     if (reveal) {
                         const dialogBounds = result.getBoundingClientRect();
                         const giftBounds = document.querySelector('#giftBox svg').getBoundingClientRect();
@@ -1687,6 +1694,7 @@
                 }
                 else if (!showResult && result.open) {
                     result.close();
+                    this.stopFallingRibbons();
                     result.classList.remove('reveal-pop', 'reveal-preparing');
                     this.finishResultReveal();
                 }
@@ -1710,6 +1718,7 @@
                 const result = document.getElementById('result');
                 result.classList.remove('show', 'reveal-pop');
                 if (result.open) result.close();
+                this.stopFallingRibbons();
                 this.finishResultReveal();
             },
 
@@ -1826,9 +1835,6 @@
                 
                 document.getElementById('result').classList.add('show');
                 
-                // Create falling ribbons effect
-                this.createFallingRibbons();
-                
                 this.isDrawing = false;
                 this.updateDrawInfo();
                 if (document.getElementById('draw').classList.contains('active')) {
@@ -1838,6 +1844,8 @@
 
             createFallingRibbons() {
                 const container = document.getElementById('ribbonContainer');
+                container.replaceChildren();
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
                 const ribbonCount = 20;
                 const colors = ['red', 'gold', 'green', 'silver', 'blue', 'purple'];
                 
@@ -1850,12 +1858,12 @@
                     ribbon.classList.add(randomColor);
                     
                     // Random horizontal position
-                    const leftPos = Math.random() * window.innerWidth;
-                    ribbon.style.left = leftPos + 'px';
+                    ribbon.style.left = Math.random() * 100 + '%';
                     
                     // Random animation duration (3-5 seconds)
                     const duration = 3 + Math.random() * 2;
                     ribbon.style.animationDuration = duration + 's';
+                    ribbon.style.animationDelay = -Math.random() * duration + 's';
                     
                     // Random rotation direction
                     if (Math.random() > 0.5) {
@@ -1874,9 +1882,11 @@
                     
                     container.appendChild(ribbon);
                     
-                    // Remove ribbon after animation completes
-                    setTimeout(() => ribbon.remove(), duration * 1000);
                 }
+            },
+
+            stopFallingRibbons() {
+                document.getElementById('ribbonContainer').replaceChildren();
             },
 
             participantKey(participant) {

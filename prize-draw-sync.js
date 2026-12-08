@@ -315,7 +315,6 @@ const prizeDrawSync = (() => {
             try {
                 await save(state);
                 this.pendingResultReveal = true;
-                this.createFallingRibbons();
             } catch (error) {
                 $('giftBox').classList.remove('drawing', 'reveal-wait');
                 showSyncFailure('The draw was not confirmed: ' + errorText(error) + '. Use Retry connection to inspect the shared result.');
