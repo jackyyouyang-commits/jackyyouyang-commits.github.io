@@ -141,16 +141,23 @@
             'default drawing and lid animation use five seconds');
         const lid = doc.querySelector('.gift-lid');
         const ribbons = doc.querySelector('.gift-ribbons');
+        const explosion = doc.querySelector('.gift-explosion');
         const svg = doc.querySelector('#giftBox svg');
         assert(win.getComputedStyle(ribbons).opacity === '0', 'ribbons are hidden before the pop');
+        assert(win.getComputedStyle(explosion).opacity === '0', 'explosion is hidden before the pop');
         if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            assert(lid.getAnimations().length === 0 && ribbons.getAnimations().length === 0 && svg.getAnimations().length === 0 &&
+            assert(lid.getAnimations().length === 0 && ribbons.getAnimations().length === 0 &&
+                explosion.getAnimations().length === 0 && svg.getAnimations().length === 0 &&
                 win.getComputedStyle(svg).filter !== 'none', 'reduced motion keeps a static glow without animation');
         } else {
             const lidAnimation = lid.getAnimations()[0];
             const ribbonAnimation = ribbons.getAnimations()[0];
+            const explosionAnimation = explosion.getAnimations()[0];
             assert(lidAnimation, 'lid animates during the draw');
             assert(ribbonAnimation, 'ribbons animate with the lid');
+            assert(explosionAnimation, 'explosion animates with the lid');
+            explosionAnimation.currentTime = 3900;
+            assert(Number(win.getComputedStyle(explosion).opacity) > 0.8, 'explosion flashes before the result');
             lidAnimation.currentTime = 4500;
             ribbonAnimation.currentTime = 4500;
             assert(win.getComputedStyle(lid).transform !== 'none' &&
@@ -162,6 +169,7 @@
         app.drawTimer = null;
         await app.completeDraw();
         assert(win.getComputedStyle(ribbons).opacity === '0', 'ribbons reset after the draw');
+        assert(win.getComputedStyle(explosion).opacity === '0', 'explosion resets after the draw');
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
         assert(get('result').open && get('result').matches(':modal'), 'committed result is a modal dialog');
         assert(get('result').contains(doc.activeElement), 'modal receives keyboard focus');
@@ -188,7 +196,10 @@
         assert(app.isDrawing && !get('result').open, 'redraw dismisses modal during animation');
         assert(drawDelay === 5000, 'redraw uses the same shake duration');
         assert(win.getComputedStyle(ribbons).opacity === '0', 'redraw restarts with ribbons hidden');
+        assert(win.getComputedStyle(explosion).opacity === '0', 'redraw restarts with explosion hidden');
         if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            explosion.getAnimations()[0].currentTime = 3900;
+            assert(Number(win.getComputedStyle(explosion).opacity) > 0.8, 'explosion repeats on redraw');
             ribbons.getAnimations()[0].currentTime = 4500;
             assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst again on redraw');
         }
