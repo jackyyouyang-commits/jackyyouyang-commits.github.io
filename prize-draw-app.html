@@ -344,7 +344,7 @@
             display: block;
             width: 220px;
             height: 220px;
-            margin: 40px auto;
+            margin: 80px auto 40px;
             padding: 0;
             background: transparent;
             border: 0;
@@ -411,8 +411,20 @@
 
         @keyframes lid-pop {
             0% { transform: translate(0, 0) rotate(0); opacity: 1; }
-            35% { transform: translate(0, -42px) rotate(-8deg); opacity: 1; }
-            45%, 100% { transform: translate(0, -42px) rotate(-8deg); opacity: 0; }
+            100% { transform: translate(68px, -68px) rotate(28deg); opacity: 1; }
+        }
+
+        .gift-opening {
+            opacity: 0;
+        }
+
+        .gift-box.drawing .gift-opening {
+            animation: gift-open 600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
+        }
+
+        @keyframes gift-open {
+            0%, 15% { opacity: 0; }
+            35%, 100% { opacity: 1; }
         }
 
         .gift-explosion {
@@ -425,10 +437,9 @@
         }
 
         @keyframes gift-explode {
-            0%, 30% { opacity: 0; transform: scale(0.1); }
-            45% { opacity: 1; transform: scale(1); }
-            65% { opacity: 0.8; transform: scale(1.15); }
-            100% { opacity: 0; transform: scale(1.3); }
+            0% { opacity: 0; transform: scale(0.1); }
+            30% { opacity: 1; transform: scale(1); }
+            65%, 100% { opacity: 0.6; transform: scale(1.15); }
         }
 
         .gift-sparkles > * {
@@ -442,10 +453,9 @@
         }
 
         @keyframes sparkle-flight {
-            0%, 30% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-            45% { opacity: 1; }
-            80% { opacity: 1; }
-            100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(1); }
+            0% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+            25%, 80% { opacity: 1; }
+            100% { opacity: 0.7; transform: translate(var(--spark-x), var(--spark-y)) scale(1); }
         }
 
         .gift-ribbons {
@@ -471,6 +481,7 @@
             .gift-box.drawing,
             .gift-box.drawing svg,
             .gift-box.drawing .gift-lid,
+            .gift-box.drawing .gift-opening,
             .gift-box.drawing .gift-explosion,
             .gift-box.drawing .gift-sparkles > *,
             .gift-box.drawing .gift-ribbons {
@@ -846,6 +857,7 @@
                                     <!-- Box sides depth -->
                                     <polygon points="30,85 25,80 165,80 170,85" fill="#E63946" stroke="#8B1538" stroke-width="2.5"/>
                                     <polygon points="170,85 165,80 165,165 170,170" fill="#A91D2D" stroke="#8B1538" stroke-width="2.5"/>
+                                    <ellipse class="gift-opening" cx="98" cy="84" rx="66" ry="10" fill="#662220" stroke="#ffd740" stroke-width="2"/>
                                 
                                     <!-- Main ribbon - horizontal -->
                                     <rect x="20" y="98" width="160" height="12" fill="#006B2F" rx="2"/>
@@ -855,23 +867,23 @@
                                     <rect x="94" y="90" width="12" height="85" fill="#006B2F" rx="2"/>
                                     <rect x="94" y="90" width="6" height="85" fill="#00A65E" opacity="0.7" rx="2"/>
 
-                                    <g transform="translate(0,-50)">
                                     <g class="gift-explosion">
-                                        <circle cx="100" cy="85" r="52" fill="#ffb300" opacity="0.35"/>
-                                        <circle cx="100" cy="85" r="42" fill="none" stroke="#ffb300" stroke-width="4"/>
-                                        <path d="M100 22 L109 64 L139 37 L123 72 L160 66 L130 86 L158 105 L122 98 L132 133 L103 108 L91 146 L87 107 L56 131 L72 98 L38 103 L70 85 L41 65 L78 72 L62 38 L91 64 Z" fill="#ffd740"/>
-                                        <circle cx="100" cy="85" r="17" fill="#fff5be"/>
+                                        <ellipse cx="100" cy="78" rx="45" ry="18" fill="#ffb300" opacity="0.3"/>
+                                        <ellipse cx="100" cy="79" rx="29" ry="10" fill="#fff5be" opacity="0.85"/>
                                     </g>
                                     <g class="gift-sparkles" fill="#ffd740" stroke="#a86400" stroke-width="1.5">
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-75px; --spark-y:-55px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:70px; --spark-y:-60px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-85px; --spark-y:20px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:82px; --spark-y:25px"/>
-                                        <circle cx="100" cy="85" r="5" fill="#e63946" style="--spark-x:-35px; --spark-y:-75px"/>
-                                        <circle cx="100" cy="85" r="5" fill="#00a65e" style="--spark-x:32px; --spark-y:-80px"/>
-                                        <circle cx="100" cy="85" r="5" fill="#e63946" style="--spark-x:-55px; --spark-y:55px"/>
-                                        <circle cx="100" cy="85" r="5" fill="#00a65e" style="--spark-x:55px; --spark-y:60px"/>
-                                    </g>
+                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-85px; --spark-y:-72px"/>
+                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:75px; --spark-y:-82px"/>
+                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-105px; --spark-y:-30px"/>
+                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:100px; --spark-y:-35px"/>
+                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-32px; --spark-y:-110px"/>
+                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:35px; --spark-y:-100px"/>
+                                        <circle cx="100" cy="85" r="4" fill="#e63946" style="--spark-x:-55px; --spark-y:-98px"/>
+                                        <circle cx="100" cy="85" r="4" fill="#00a65e" style="--spark-x:56px; --spark-y:-103px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#e63946" style="--spark-x:-60px; --spark-y:-45px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#00a65e" style="--spark-x:52px; --spark-y:-52px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:-18px; --spark-y:-70px"/>
+                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:20px; --spark-y:-65px"/>
                                     </g>
                                     <g class="gift-ribbons" fill="none" stroke-linecap="round" stroke-width="5">
                                         <path d="M92 80 C76 60 59 64 48 36 S24 26 18 42" stroke="#E63946"/>
