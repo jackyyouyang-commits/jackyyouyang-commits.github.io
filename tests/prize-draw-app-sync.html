@@ -156,10 +156,15 @@
             assert(lidAnimation, 'lid animates during the draw');
             assert(ribbonAnimation, 'ribbons animate with the lid');
             assert(explosionAnimation, 'explosion animates with the lid');
-            explosionAnimation.currentTime = 3900;
+            for (const animation of [lidAnimation, ribbonAnimation, explosionAnimation]) {
+                const timing = animation.effect.getTiming();
+                assert(timing.delay === 4400 && timing.duration === 600,
+                    'rapid effect runs in the last 600ms of the draw');
+            }
+            explosionAnimation.currentTime = 4550;
             assert(Number(win.getComputedStyle(explosion).opacity) > 0.8, 'explosion flashes before the result');
-            lidAnimation.currentTime = 4500;
-            ribbonAnimation.currentTime = 4500;
+            lidAnimation.currentTime = 4600;
+            ribbonAnimation.currentTime = 4800;
             assert(win.getComputedStyle(lid).transform !== 'none' &&
                 win.getComputedStyle(lid).transform !== 'matrix(1, 0, 0, 1, 0, 0)', 'lid pops open before the result');
             assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst out before the result');
@@ -198,9 +203,9 @@
         assert(win.getComputedStyle(ribbons).opacity === '0', 'redraw restarts with ribbons hidden');
         assert(win.getComputedStyle(explosion).opacity === '0', 'redraw restarts with explosion hidden');
         if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            explosion.getAnimations()[0].currentTime = 3900;
+            explosion.getAnimations()[0].currentTime = 4550;
             assert(Number(win.getComputedStyle(explosion).opacity) > 0.8, 'explosion repeats on redraw');
-            ribbons.getAnimations()[0].currentTime = 4500;
+            ribbons.getAnimations()[0].currentTime = 4800;
             assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst again on redraw');
         }
         win.clearTimeout(app.drawTimer);
@@ -233,6 +238,14 @@
         win.setTimeout = realSetTimeout;
         assert(drawDelay === 7000 && get('giftBox').style.getPropertyValue('--draw-duration') === '7s',
             'saved shake duration controls the draw and lid');
+        if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            let timing = lid.getAnimations()[0].effect.getTiming();
+            assert(timing.delay === 6400 && timing.duration === 600, 'longer draws keep the pop quick and at the end');
+            get('giftBox').style.setProperty('--draw-duration', '1s');
+            timing = lid.getAnimations()[0].effect.getTiming();
+            assert(timing.delay === 400 && timing.duration === 600, 'shortest draw still contains the complete pop');
+            get('giftBox').style.setProperty('--draw-duration', '7s');
+        }
         win.clearTimeout(app.drawTimer);
         app.drawTimer = null;
         await app.completeDraw();
