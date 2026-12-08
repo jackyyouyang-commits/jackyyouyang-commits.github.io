@@ -472,36 +472,20 @@
             45%, 100% { opacity: 0; }
         }
 
-        .gift-sparkles > * {
-            opacity: 0;
-            transform-box: fill-box;
-            transform-origin: center;
-        }
-
-        .gift-box.drawing .gift-sparkles > * {
-            animation: sparkle-flight 600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
-        }
-
-        @keyframes sparkle-flight {
-            0% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-            16% { opacity: 1; transform: translate(var(--spark-x), var(--spark-y)) scale(1.3); }
-            80% { opacity: 1; }
-            100% { opacity: 0.7; transform: translate(var(--spark-x), var(--spark-y)) scale(1); }
-        }
-
-        .gift-ribbons {
+        .gift-sparkles {
             opacity: 0;
             transform-origin: 100px 85px;
         }
 
-        .gift-box.drawing .gift-ribbons {
-            animation: ribbon-burst 600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
+        .gift-box.drawing .gift-sparkles {
+            animation: sparkle-flight 600ms ease-out calc(var(--draw-duration) - 600ms) forwards;
         }
 
-        @keyframes ribbon-burst {
-            0% { opacity: 0; transform: translateY(8px) scale(0.15); }
-            16% { opacity: 1; transform: translateY(-12px) scale(1.25); }
-            65%, 100% { opacity: 1; transform: translateY(-8px) scale(1); }
+        @keyframes sparkle-flight {
+            0% { opacity: 0; transform: scale(0.02); }
+            16% { opacity: 1; transform: scale(1.3); }
+            80% { opacity: 1; }
+            100% { opacity: 0.7; transform: scale(1); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -516,8 +500,7 @@
             .gift-box.drawing .gift-opening,
             .gift-box.drawing .gift-explosion,
             .gift-box.drawing .gift-flash,
-            .gift-box.drawing .gift-sparkles > *,
-            .gift-box.drawing .gift-ribbons {
+            .gift-box.drawing .gift-sparkles {
                 animation: none;
             }
 
@@ -906,32 +889,7 @@
                                         <ellipse cx="100" cy="78" rx="45" ry="18" fill="#ffb300" opacity="0.3"/>
                                         <ellipse cx="100" cy="79" rx="29" ry="10" fill="#fff5be" opacity="0.85"/>
                                     </g>
-                                    <g class="gift-sparkles" fill="#ffd740" stroke="#a86400" stroke-width="1.5">
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-85px; --spark-y:-72px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:75px; --spark-y:-82px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-105px; --spark-y:-30px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:100px; --spark-y:-35px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:-32px; --spark-y:-110px"/>
-                                        <path d="M100 78 L102 83 L107 85 L102 87 L100 92 L98 87 L93 85 L98 83 Z" style="--spark-x:35px; --spark-y:-100px"/>
-                                        <circle cx="100" cy="85" r="4" fill="#e63946" style="--spark-x:-55px; --spark-y:-98px"/>
-                                        <circle cx="100" cy="85" r="4" fill="#00a65e" style="--spark-x:56px; --spark-y:-103px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#e63946" style="--spark-x:-60px; --spark-y:-45px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#00a65e" style="--spark-x:52px; --spark-y:-52px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:-18px; --spark-y:-70px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:20px; --spark-y:-65px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#e63946" style="--spark-x:-98px; --spark-y:-92px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#00a65e" style="--spark-x:95px; --spark-y:-90px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:-42px; --spark-y:-130px"/>
-                                        <circle cx="100" cy="85" r="3" fill="#ffd740" style="--spark-x:43px; --spark-y:-125px"/>
-                                    </g>
-                                    <g class="gift-ribbons" fill="none" stroke-linecap="round" stroke-width="5">
-                                        <path d="M92 80 C76 60 59 64 48 36 S24 26 18 42" stroke="#E63946"/>
-                                        <path d="M96 80 C84 56 98 48 83 28 S68 12 70 4" stroke="#FFD700"/>
-                                        <path d="M100 80 C107 59 117 54 115 26 S126 8 130 6" stroke="#00A65E"/>
-                                        <path d="M105 80 C124 58 142 65 153 38 S171 23 182 30" stroke="#E63946"/>
-                                        <path d="M91 82 C67 77 58 90 40 77 S20 66 13 71" stroke="#00A65E"/>
-                                        <path d="M108 82 C132 76 142 91 161 77 S180 68 188 73" stroke="#FFD700"/>
-                                    </g>
+                                    <g class="gift-sparkles" aria-hidden="true"></g>
 
                                     <g class="gift-lid">
                                     <rect x="35" y="55" width="130" height="35" fill="#DC143C" stroke="#8B1538" stroke-width="2.5" rx="4"/>
@@ -1049,6 +1007,33 @@
     </div>
 
     <script>
+        const sparkleColors = ['#ffd740', '#fff5be', '#ffb300', '#ffffff', '#e63946', '#00a65e'];
+        const sparkleShapes = sparkleColors.map(() => []);
+        let sparkleSeed = 123456789;
+        const sparkleRandom = () => {
+            sparkleSeed ^= sparkleSeed << 13;
+            sparkleSeed ^= sparkleSeed >>> 17;
+            sparkleSeed ^= sparkleSeed << 5;
+            return (sparkleSeed >>> 0) / 4294967296;
+        };
+        for (let i = 0; i < 4800; i++) {
+            const angle = sparkleRandom() * Math.PI;
+            const radius = 20 + 180 * Math.sqrt(sparkleRandom());
+            const x = 100 + Math.cos(angle) * radius;
+            const y = 85 - Math.sin(angle) * radius * 0.8;
+            const size = 0.55 + sparkleRandom() * 0.6;
+            sparkleShapes[Math.floor(sparkleRandom() * sparkleColors.length)].push(
+                `M${x.toFixed(2)} ${(y - size).toFixed(2)}l${size.toFixed(2)} ${size.toFixed(2)}l${(-size).toFixed(2)} ${size.toFixed(2)}l${(-size).toFixed(2)} ${(-size).toFixed(2)}z`
+            );
+        }
+        const sparkleGroup = document.querySelector('.gift-sparkles');
+        sparkleShapes.forEach((shapes, index) => {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('fill', sparkleColors[index]);
+            path.setAttribute('d', shapes.join(''));
+            sparkleGroup.appendChild(path);
+        });
+
         const app = {
             participants: [],
             prizes: [],
