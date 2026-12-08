@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="prize-draw-sync.js?v=6"></script>
+    <script src="prize-draw-sync.js?v=7"></script>
     <style>
         * {
             margin: 0;
@@ -207,6 +207,7 @@
         }
 
         input[type="text"],
+        input[type="number"],
         input[type="file"],
         select {
             flex: 1;
@@ -219,6 +220,7 @@
         }
 
         input[type="text"]:focus,
+        input[type="number"]:focus,
         select:focus {
             outline: none;
             border-color: #007662;
@@ -393,8 +395,18 @@
         }
 
         @keyframes gift-glow {
-            from { filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2)); }
-            to { filter: drop-shadow(0 10px 22px rgba(255, 190, 0, 0.65)); }
+            from { filter: drop-shadow(0 0 12px rgba(255, 200, 0, 0.7)) drop-shadow(0 0 22px rgba(255, 160, 0, 0.45)); }
+            to { filter: drop-shadow(0 0 18px rgba(255, 240, 120, 1)) drop-shadow(0 0 35px rgba(255, 170, 0, 0.9)); }
+        }
+
+        .gift-box.drawing .gift-lid {
+            transform-origin: 100px 75px;
+            animation: lid-pop var(--draw-duration) ease-out forwards;
+        }
+
+        @keyframes lid-pop {
+            0%, 70% { transform: translate(0, 0) rotate(0); }
+            85%, 100% { transform: translate(12px, -24px) rotate(12deg); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -403,8 +415,13 @@
             }
 
             .gift-box.drawing,
-            .gift-box.drawing svg {
+            .gift-box.drawing svg,
+            .gift-box.drawing .gift-lid {
                 animation: none;
+            }
+
+            .gift-box.drawing svg {
+                filter: drop-shadow(0 0 18px rgba(255, 190, 0, 0.8));
             }
         }
 
@@ -773,18 +790,19 @@
                                     <polygon points="30,85 25,80 165,80 170,85" fill="#E63946" stroke="#8B1538" stroke-width="2.5"/>
                                     <polygon points="170,85 165,80 165,165 170,170" fill="#A91D2D" stroke="#8B1538" stroke-width="2.5"/>
                                 
-                                    <!-- Box lid/top -->
-                                    <rect x="35" y="55" width="130" height="35" fill="#DC143C" stroke="#8B1538" stroke-width="2.5" rx="4"/>
-                                    <rect x="35" y="55" width="130" height="12" fill="#FF6B6B" opacity="0.6" rx="4"/>
-                                
                                     <!-- Main ribbon - horizontal -->
                                     <rect x="20" y="98" width="160" height="12" fill="#006B2F" rx="2"/>
                                     <rect x="20" y="98" width="160" height="6" fill="#00A65E" opacity="0.7" rx="2"/>
                                 
                                     <!-- Main ribbon - vertical -->
-                                    <rect x="94" y="50" width="12" height="125" fill="#006B2F" rx="2"/>
-                                    <rect x="94" y="50" width="6" height="125" fill="#00A65E" opacity="0.7" rx="2"/>
+                                    <rect x="94" y="90" width="12" height="85" fill="#006B2F" rx="2"/>
+                                    <rect x="94" y="90" width="6" height="85" fill="#00A65E" opacity="0.7" rx="2"/>
                                 
+                                    <g class="gift-lid">
+                                    <rect x="35" y="55" width="130" height="35" fill="#DC143C" stroke="#8B1538" stroke-width="2.5" rx="4"/>
+                                    <rect x="35" y="55" width="130" height="12" fill="#FF6B6B" opacity="0.6" rx="4"/>
+                                    <rect x="94" y="50" width="12" height="40" fill="#006B2F" rx="2"/>
+                                    <rect x="94" y="50" width="6" height="40" fill="#00A65E" opacity="0.7" rx="2"/>
                                     <!-- Bow base (back) -->
                                     <circle cx="100" cy="52" r="14" fill="#005220" opacity="0.8"/>
                                 
@@ -795,6 +813,9 @@
                                     <!-- Bow center knot -->
                                     <circle cx="100" cy="52" r="12" fill="#00A65E"/>
                                     <circle cx="100" cy="52" r="10" fill="#00D677" opacity="0.8"/>
+                                    <ellipse cx="80" cy="68" rx="20" ry="8" fill="white" opacity="0.4"/>
+                                    <ellipse cx="120" cy="62" rx="15" ry="6" fill="white" opacity="0.3"/>
+                                    </g>
                                 
                                     <!-- Sparkles and shine -->
                                     <circle cx="55" cy="100" r="4" fill="#FFD700" opacity="0.9"/>
@@ -802,9 +823,6 @@
                                     <circle cx="80" cy="145" r="2.5" fill="#FFD700" opacity="0.7"/>
                                     <circle cx="120" cy="140" r="2" fill="#FFA500" opacity="0.6"/>
                                 
-                                    <!-- Extra shine on lid -->
-                                    <ellipse cx="80" cy="68" rx="20" ry="8" fill="white" opacity="0.4"/>
-                                    <ellipse cx="120" cy="62" rx="15" ry="6" fill="white" opacity="0.3"/>
                             </svg>
                         </button>
 
@@ -829,6 +847,13 @@
 
             <!-- Settings Page -->
             <div class="page" id="settings">
+                <div class="settings-section">
+                    <h2>Draw Animation</h2>
+                    <label for="shakeSeconds">Shaking time in seconds (1–60)</label>
+                    <div class="input-group">
+                        <input type="number" id="shakeSeconds" min="1" max="60" step="1" value="5">
+                    </div>
+                </div>
                 <div class="settings-section">
                     <h2>Party Year</h2>
                     <label for="partyYear">Year (optional)</label>
@@ -895,6 +920,7 @@
             drawnPrizes: [],
             currentDrawIndex: 0,
             year: '',
+            shakeSeconds: 5,
             isDrawing: false,
             isRedrawing: false,
             youtubePlayer: null,
@@ -1423,7 +1449,9 @@
                     (!this.isRedrawing && this.drawnPrizes[this.currentDrawIndex])) return;
                 
                 this.isDrawing = true;
-                document.getElementById('giftBox').classList.add('drawing');
+                const giftBox = document.getElementById('giftBox');
+                giftBox.style.setProperty('--draw-duration', this.shakeSeconds + 's');
+                giftBox.classList.add('drawing');
                 document.getElementById('result').classList.remove('show');
                 this.updateDrawInfo();
                 
@@ -1456,11 +1484,10 @@
                     console.warn('Could not play drumroll:', error);
                 }
                 
-                // 10 second animation
                 this.drawTimer = setTimeout(() => {
                     this.drawTimer = null;
                     this.completeDraw();
-                }, 10000);
+                }, this.shakeSeconds * 1000);
             },
 
             stopDrawMusic() {

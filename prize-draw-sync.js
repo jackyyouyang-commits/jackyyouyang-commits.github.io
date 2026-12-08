@@ -7,7 +7,7 @@ const prizeDrawSync = (() => {
     const $ = id => document.getElementById(id);
     const copy = value => JSON.parse(JSON.stringify(value));
     const message = (id, text) => { $(id).textContent = text; };
-    const emptyState = () => ({ participants: [], prizes: [], drawnPrizes: [], currentDrawIndex: 0, year: '' });
+    const emptyState = () => ({ participants: [], prizes: [], drawnPrizes: [], currentDrawIndex: 0, year: '', shakeSeconds: 5 });
 
     function validate(state) {
         if (!state || !Array.isArray(state.participants) || !Array.isArray(state.prizes) ||
@@ -15,6 +15,8 @@ const prizeDrawSync = (() => {
             state.currentDrawIndex < 0 || state.currentDrawIndex > state.prizes.length ||
             state.drawnPrizes.length > state.prizes.length ||
             (state.year !== undefined && (typeof state.year !== 'string' || !/^(\d{4})?$/.test(state.year))) ||
+            (state.shakeSeconds !== undefined && (!Number.isInteger(state.shakeSeconds) ||
+                state.shakeSeconds < 1 || state.shakeSeconds > 60)) ||
             !state.participants.every(p => p && typeof p.name === 'string' && typeof p.company === 'string') ||
             !state.prizes.every(p => p && typeof p.name === 'string' &&
                 (p.restriction == null || typeof p.restriction === 'string' ||
@@ -29,11 +31,13 @@ const prizeDrawSync = (() => {
 
     function current() {
         return copy({ participants: app.participants, prizes: app.prizes,
-            drawnPrizes: app.drawnPrizes, currentDrawIndex: app.currentDrawIndex, year: app.year });
+            drawnPrizes: app.drawnPrizes, currentDrawIndex: app.currentDrawIndex,
+            year: app.year, shakeSeconds: app.shakeSeconds });
     }
 
     function dirty() {
         return baseline !== null && (app.editingParticipant !== null || app.editingPrize !== null ||
+            $('shakeSeconds').value !== String(app.shakeSeconds) ||
             JSON.stringify(current()) !== JSON.stringify(baseline));
     }
 
@@ -49,6 +53,8 @@ const prizeDrawSync = (() => {
         app.currentDrawIndex = state.currentDrawIndex;
         app.year = state.year === undefined ? '' : state.year;
         $('partyYear').value = app.year;
+        app.shakeSeconds = state.shakeSeconds === undefined ? 5 : state.shakeSeconds;
+        $('shakeSeconds').value = String(app.shakeSeconds);
         baseline = current();
         app.isRedrawing = false;
         app.editingParticipant = null;
@@ -187,6 +193,11 @@ const prizeDrawSync = (() => {
                 alert('Enter a four-digit year, or leave it blank.');
                 return;
             }
+            const seconds = $('shakeSeconds').valueAsNumber;
+            if (!Number.isInteger(seconds) || seconds < 1 || seconds > 60) {
+                alert('Enter a whole number of seconds between 1 and 60.');
+                return;
+            }
             if (this.editingParticipant !== null || this.editingPrize !== null) {
                 alert('Save or cancel the open edit before starting the draw.'); return;
             }
@@ -198,6 +209,7 @@ const prizeDrawSync = (() => {
             } else if (baseline.drawnPrizes.some(Boolean) &&
                 !confirm('Saving settings resets the shared draw results for everyone. Continue?')) return;
             const state = current();
+            state.shakeSeconds = seconds;
             state.drawnPrizes = [];
             state.currentDrawIndex = 0;
             setBusy(true);
@@ -322,7 +334,8 @@ const prizeDrawSync = (() => {
                 if (!saved) throw new Error('No saved settings were found in this browser.');
                 const data = JSON.parse(saved);
                 const state = validate({ participants: data.participants, prizes: data.prizes,
-                    drawnPrizes: [], currentDrawIndex: 0, year: data.year === undefined ? '' : data.year });
+                    drawnPrizes: [], currentDrawIndex: 0, year: data.year === undefined ? '' : data.year,
+                    shakeSeconds: data.shakeSeconds === undefined ? 5 : data.shakeSeconds });
                 if (confirm('Copy this browser’s saved participants and prizes to a new shared draw? Existing browser data stays in place. Old draw results were not saved by the app.')) initialize(state);
             } catch (error) {
                 message('syncGateStatus', 'Cannot copy browser settings: ' + errorText(error));
