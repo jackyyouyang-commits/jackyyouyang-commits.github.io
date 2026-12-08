@@ -173,11 +173,11 @@
             }
             explosionAnimation.currentTime = 4580;
             assert(Number(win.getComputedStyle(explosion).opacity) > 0.8, 'explosion flashes before the result');
-            lidAnimation.currentTime = 4600;
+            lidAnimation.currentTime = 4500;
             ribbonAnimation.currentTime = 4800;
             const lidTransform = new win.DOMMatrix(win.getComputedStyle(lid).transform);
-            assert(lidTransform.m42 < -20 && lidTransform.m41 > 20 &&
-                Number(win.getComputedStyle(lid).opacity) > 0.9, 'lid flies away intact');
+            assert(lidTransform.m42 < -60 && lidTransform.m41 > 60 &&
+                Number(win.getComputedStyle(lid).opacity) > 0.9, 'lid flies away intact within 100ms');
             openingAnimation.currentTime = 4800;
             assert(Number(win.getComputedStyle(opening).opacity) > 0.9, 'open box is visible');
             sparkleAnimations.forEach(animation => { animation.currentTime = 4850; });
