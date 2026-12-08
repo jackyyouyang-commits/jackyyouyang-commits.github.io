@@ -140,21 +140,28 @@
         assert(drawDelay === 5000 && get('giftBox').style.getPropertyValue('--draw-duration') === '5s',
             'default drawing and lid animation use five seconds');
         const lid = doc.querySelector('.gift-lid');
+        const ribbons = doc.querySelector('.gift-ribbons');
         const svg = doc.querySelector('#giftBox svg');
+        assert(win.getComputedStyle(ribbons).opacity === '0', 'ribbons are hidden before the pop');
         if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            assert(lid.getAnimations().length === 0 && svg.getAnimations().length === 0 &&
+            assert(lid.getAnimations().length === 0 && ribbons.getAnimations().length === 0 && svg.getAnimations().length === 0 &&
                 win.getComputedStyle(svg).filter !== 'none', 'reduced motion keeps a static glow without animation');
         } else {
             const lidAnimation = lid.getAnimations()[0];
+            const ribbonAnimation = ribbons.getAnimations()[0];
             assert(lidAnimation, 'lid animates during the draw');
+            assert(ribbonAnimation, 'ribbons animate with the lid');
             lidAnimation.currentTime = 4500;
+            ribbonAnimation.currentTime = 4500;
             assert(win.getComputedStyle(lid).transform !== 'none' &&
                 win.getComputedStyle(lid).transform !== 'matrix(1, 0, 0, 1, 0, 0)', 'lid pops open before the result');
+            assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst out before the result');
             assert(svg.getAnimations().length > 0, 'gift glows during the draw');
         }
         win.clearTimeout(app.drawTimer);
         app.drawTimer = null;
         await app.completeDraw();
+        assert(win.getComputedStyle(ribbons).opacity === '0', 'ribbons reset after the draw');
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
         assert(get('result').open && get('result').matches(':modal'), 'committed result is a modal dialog');
         assert(get('result').contains(doc.activeElement), 'modal receives keyboard focus');
@@ -180,6 +187,11 @@
         win.setTimeout = realSetTimeout;
         assert(app.isDrawing && !get('result').open, 'redraw dismisses modal during animation');
         assert(drawDelay === 5000, 'redraw uses the same shake duration');
+        assert(win.getComputedStyle(ribbons).opacity === '0', 'redraw restarts with ribbons hidden');
+        if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            ribbons.getAnimations()[0].currentTime = 4500;
+            assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst again on redraw');
+        }
         win.clearTimeout(app.drawTimer);
         app.drawTimer = null;
         await app.completeDraw();

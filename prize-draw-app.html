@@ -387,6 +387,7 @@
         .gift-box svg {
             width: 100%;
             height: 100%;
+            overflow: visible;
             filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.2));
         }
 
@@ -406,7 +407,22 @@
 
         @keyframes lid-pop {
             0%, 70% { transform: translate(0, 0) rotate(0); }
-            85%, 100% { transform: translate(12px, -24px) rotate(12deg); }
+            85%, 100% { transform: translate(45px, -48px) rotate(25deg); }
+        }
+
+        .gift-ribbons {
+            opacity: 0;
+            transform-origin: 100px 85px;
+        }
+
+        .gift-box.drawing .gift-ribbons {
+            animation: ribbon-burst var(--draw-duration) ease-out forwards;
+        }
+
+        @keyframes ribbon-burst {
+            0%, 70% { opacity: 0; transform: translateY(8px) scale(0.15); }
+            76% { opacity: 1; }
+            90%, 100% { opacity: 1; transform: translateY(-8px) scale(1); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -416,7 +432,8 @@
 
             .gift-box.drawing,
             .gift-box.drawing svg,
-            .gift-box.drawing .gift-lid {
+            .gift-box.drawing .gift-lid,
+            .gift-box.drawing .gift-ribbons {
                 animation: none;
             }
 
@@ -797,7 +814,16 @@
                                     <!-- Main ribbon - vertical -->
                                     <rect x="94" y="90" width="12" height="85" fill="#006B2F" rx="2"/>
                                     <rect x="94" y="90" width="6" height="85" fill="#00A65E" opacity="0.7" rx="2"/>
-                                
+
+                                    <g class="gift-ribbons" fill="none" stroke-linecap="round" stroke-width="5">
+                                        <path d="M92 80 C76 60 59 64 48 36 S24 26 18 42" stroke="#E63946"/>
+                                        <path d="M96 80 C84 56 98 48 83 28 S68 12 70 4" stroke="#FFD700"/>
+                                        <path d="M100 80 C107 59 117 54 115 26 S126 8 130 6" stroke="#00A65E"/>
+                                        <path d="M105 80 C124 58 142 65 153 38 S171 23 182 30" stroke="#E63946"/>
+                                        <path d="M91 82 C67 77 58 90 40 77 S20 66 13 71" stroke="#00A65E"/>
+                                        <path d="M108 82 C132 76 142 91 161 77 S180 68 188 73" stroke="#FFD700"/>
+                                    </g>
+
                                     <g class="gift-lid">
                                     <rect x="35" y="55" width="130" height="35" fill="#DC143C" stroke="#8B1538" stroke-width="2.5" rx="4"/>
                                     <rect x="35" y="55" width="130" height="12" fill="#FF6B6B" opacity="0.6" rx="4"/>
