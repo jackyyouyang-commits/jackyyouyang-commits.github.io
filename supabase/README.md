@@ -41,7 +41,21 @@ The shared shaking time defaults to five seconds and can be set to a whole
 number from 1 to 60 seconds. The winner is revealed after a one-second pause
 following the animation.
 
-Saving settings resets the shared results after confirmation. A write requires
+The shared **Limit each participant to one prize** rule defaults to on,
+including for existing draws. It excludes previously drawn participants from
+all prizes and redraws, including winners replaced by a redraw. Participants
+with matching names and companies (ignoring case and extra spaces) are treated
+as the same person. Existing results are not changed, even if they already
+contain repeat winners. For older draws, replaced winners were not recorded
+and cannot be recovered automatically. Uncheck the rule to allow repeat wins.
+Saving unchanged
+settings or changing only this rule preserves the current results and
+progress; other settings saves reset the shared results after confirmation.
+Reload all devices to use the
+latest version: older open pages do not enforce this rule consistently, and
+the public database does not enforce it against direct writes.
+
+A write requires
 the current server version; on a conflict, refresh and reconcile rather than
 retrying blindly. Offline edits and failed saves are not automatically saved.
 Remove All changes only the current settings draft; Save & Start confirms and

@@ -6,7 +6,7 @@
   <button id="syncRetry" hidden></button>
   <p id="syncGateStatus"></p></div>
 <button id="settingsToggle"></button><button class="nav-btn" data-page="draw"></button>
-<div id="settings"><input id="partyYear"><input type="number" id="shakeSeconds"></div><div id="draw" class="active"></div>
+<div id="settings"><input id="partyYear"><input type="number" id="shakeSeconds"><input type="checkbox" id="oneWinPerParticipant"></div><div id="draw" class="active"></div>
 <div id="result" class="show"></div><button id="giftBox"></button>
 <pre id="testResult">RUNNING</pre>
 <script src="../prize-draw-sync.js"></script>
@@ -55,7 +55,8 @@
         updateUI() {}, updateDrawInfo() { el('settingsToggle').disabled = this.isDrawing; },
         stopDrawMusic() {}, createFallingRibbons() {},
         startDraw() { this.isDrawing = true; }, redraw() {},
-        getEligibleParticipants() { return this.participants; }
+        getEligibleParticipants() { return this.participants; },
+        rememberDrawnParticipants(history, draws, winner) { history.push(clone(winner)); }
     };
     try {
         const original = JSON.stringify({participants:state.participants,prizes:state.prizes});
@@ -79,17 +80,20 @@
         assert(server && server.version === 1 && server.state.participants.length === 2, 'migration initializes once');
         assert(server.state.year === '' && app.year === '', 'legacy settings migrate without a year');
         assert(server.state.shakeSeconds === 5 && app.shakeSeconds === 5, 'legacy settings default to five seconds');
+        assert(server.state.oneWinPerParticipant === true && app.oneWinPerParticipant, 'legacy settings default to one prize per participant');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'migration preserves browser data');
         assert(el('syncGate').hidden, 'draw opens without sign-in');
         assert(!el('settingsToggle').disabled, 'settings enabled after initialization');
         app.isDrawing = true;
         await app.completeDraw();
         assert(server.version === 2 && server.state.drawnPrizes[0].winner, 'draw result persists');
+        assert(server.state.drawnParticipantHistory.length === 1, 'drawn participant history persists');
         const winner = server.state.drawnPrizes[0].winner.name;
         const remote = clone(server.state);
         remote.drawnPrizes[0].winner.name = 'Remote result';
         delete remote.year;
         delete remote.shakeSeconds;
+        delete remote.oneWinPerParticipant;
         server = {version:3,state:remote};
         app.isDrawing = true; app.isRedrawing = true;
         await app.completeDraw();
@@ -100,6 +104,7 @@
         assert(app.drawnPrizes[0].winner.name === 'Remote result' && winner !== 'Remote result', 'remote result syncs');
         assert(app.year === '' && el('partyYear').value === '', 'older shared draws without a year load as blank');
         assert(app.shakeSeconds === 5 && el('shakeSeconds').value === '5', 'older shared draws default to five seconds');
+        assert(app.oneWinPerParticipant && el('oneWinPerParticipant').checked, 'older shared draws default to one win');
         el('settings').classList.add('active');
         let askedToDiscard = false;
         window.confirm = () => { askedToDiscard = true; return false; };
@@ -120,10 +125,29 @@
         assert(el('syncGate').hidden && server.version === 4 && app.participants.length === 2, 'existing remote loaded without migration');
         assert(localStorage.getItem('prizeDrawSettings') === original, 'existing remote does not overwrite local data');
         el('settings').classList.remove('active');
-        server = {version:5,state:{...clone(remote),year:'2031',shakeSeconds:12}};
+        server = {version:5,state:{...clone(remote),year:'2031',shakeSeconds:12,oneWinPerParticipant:false}};
         await interval();
         assert(app.year === '2031' && el('partyYear').value === '2031', 'year changes sync from another device');
         assert(app.shakeSeconds === 12 && el('shakeSeconds').value === '12', 'shake duration syncs from another device');
+        assert(!app.oneWinPerParticipant && !el('oneWinPerParticipant').checked, 'draw rule syncs from another device');
+        el('settings').classList.add('active');
+        el('oneWinPerParticipant').checked = true;
+        let asked = false;
+        window.confirm = () => { asked = true; return false; };
+        document.querySelector('.nav-btn').click();
+        assert(asked && el('oneWinPerParticipant').checked, 'declining discard preserves a rule draft');
+        const previousResults = JSON.stringify(server.state.drawnPrizes);
+        const previousIndex = server.state.currentDrawIndex;
+        asked = false;
+        await app.saveSettings();
+        assert(!asked && server.state.oneWinPerParticipant && app.oneWinPerParticipant &&
+            JSON.stringify(server.state.drawnPrizes) === previousResults &&
+            server.state.currentDrawIndex === previousIndex, 'saving only the rule preserves results and progress');
+        await app.saveSettings();
+        assert(!asked && JSON.stringify(server.state.drawnPrizes) === previousResults &&
+            server.state.currentDrawIndex === previousIndex, 'saving unchanged settings preserves results and progress');
+        window.confirm = () => confirmDiscard;
+        el('settings').classList.remove('active');
         failRead = true;
         await interval();
         assert(!el('syncGate').hidden && !el('syncRetry').hidden, 'background sync failure is visible');

@@ -7,7 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="prize-draw-sync.js?v=8"></script>
+    <script src="prize-draw-sync.js?v=9"></script>
     <style>
         * {
             margin: 0;
@@ -312,6 +312,18 @@
         }
 
         .eligibility-options input {
+            width: 20px;
+            height: 20px;
+        }
+
+        .draw-rule {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+        }
+
+        .draw-rule input {
             width: 20px;
             height: 20px;
         }
@@ -945,6 +957,15 @@
             <!-- Settings Page -->
             <div class="page" id="settings">
                 <div class="settings-section">
+                    <h2>Draw Rules</h2>
+                    <label class="draw-rule" for="oneWinPerParticipant">
+                        <input type="checkbox" id="oneWinPerParticipant" checked>
+                        Limit each participant to one prize
+                    </label>
+                    <p>Participants with the same name and company are treated as the same person.
+                        When enabled, a redraw selects someone who has not already been drawn. Changing only this rule keeps existing results.</p>
+                </div>
+                <div class="settings-section">
                     <h2>Draw Animation</h2>
                     <label for="shakeSeconds">Shaking time in seconds (1–60)</label>
                     <div class="input-group">
@@ -1049,9 +1070,11 @@
             participants: [],
             prizes: [],
             drawnPrizes: [],
+            drawnParticipantHistory: [],
             currentDrawIndex: 0,
             year: '',
             shakeSeconds: 5,
+            oneWinPerParticipant: true,
             isDrawing: false,
             isRedrawing: false,
             youtubePlayer: null,
@@ -1466,6 +1489,7 @@
                     !confirm('Remove all prizes from these settings? Changes are shared only after Save & Start, which resets draw results.')) return;
                 this.prizes = [];
                 this.drawnPrizes = [];
+                this.drawnParticipantHistory = [];
                 this.currentDrawIndex = 0;
                 this.editingPrize = null;
                 this.updatePrizesList();
@@ -1491,6 +1515,7 @@
                 }));
                 
                 this.drawnPrizes = [];
+                this.drawnParticipantHistory = [];
                 this.currentDrawIndex = 0;
                 this.isRedrawing = false;
                 if (this.drawTimer !== null) {
@@ -1663,7 +1688,7 @@
                     alert('This prize is no longer available. Please check your settings.');
                     return;
                 }
-                const eligible = this.getEligibleParticipants(prize.restriction, this.isRedrawing);
+                const eligible = this.getEligibleParticipants(prize.restriction);
                 
                 if (eligible.length === 0) {
                     this.isDrawing = false;
@@ -1675,7 +1700,7 @@
                 }
                 
                 const winner = eligible[Math.floor(Math.random() * eligible.length)];
-                
+                this.rememberDrawnParticipants(this.drawnParticipantHistory, this.drawnPrizes, winner);
                 this.drawnPrizes[index] = { prize, winner };
                 this.isRedrawing = false;
                 
@@ -1737,20 +1762,35 @@
                 }
             },
 
-            getEligibleParticipants(restriction, isRedraw = false) {
-                const values = this.restrictionValues(restriction);
-                if (!values.length && !Array.isArray(restriction)) {
-                    return this.participants;
+            participantKey(participant) {
+                return JSON.stringify([
+                    participant.name.trim().replace(/\s+/g, ' ').toLowerCase(),
+                    this.companyKey(participant.company)
+                ]);
+            },
+
+            rememberDrawnParticipants(history, draws, winner) {
+                const seen = new Set(history.map(participant => this.participantKey(participant)));
+                for (const participant of [...draws.filter(Boolean).map(draw => draw.winner), winner]) {
+                    const key = this.participantKey(participant);
+                    if (!seen.has(key)) {
+                        history.push({ name: participant.name, company: participant.company });
+                        seen.add(key);
+                    }
                 }
-                
-                const alreadyWon = this.drawnPrizes
-                    .filter((draw, index) => draw && (!isRedraw || index !== this.currentDrawIndex))
-                    .map(draw => draw.winner.name);
+            },
+
+            getEligibleParticipants(restriction) {
+                const values = this.restrictionValues(restriction);
+                const unrestricted = !values.length && !Array.isArray(restriction);
+                const alreadyWon = new Set(this.oneWinPerParticipant
+                    ? [...this.drawnParticipantHistory, ...this.drawnPrizes.filter(Boolean).map(draw => draw.winner)]
+                        .map(participant => this.participantKey(participant))
+                    : []);
                 const eligibleCompanies = new Set(values.map(value => this.restrictionKey(value)));
-                return this.participants.filter(p => {
-                    if (alreadyWon.includes(p.name)) return false;
-                    return eligibleCompanies.has(this.companyKey(p.company));
-                });
+                return this.participants.filter(p =>
+                    !alreadyWon.has(this.participantKey(p)) &&
+                    (unrestricted || eligibleCompanies.has(this.companyKey(p.company))));
             },
 
             nextDraw() {
@@ -1768,7 +1808,6 @@
             },
 
             redraw() {
-                // Re-draw the same prize without marking previous winner
                 if (this.isDrawing || !this.drawnPrizes[this.currentDrawIndex] ||
                     !document.getElementById('result').classList.contains('show')) return;
                 this.isRedrawing = true;

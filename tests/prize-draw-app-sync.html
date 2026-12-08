@@ -34,7 +34,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=8"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=9"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -66,6 +66,7 @@
         get('syncEmpty').click(); await tick();
         assert(get('syncGate').hidden, 'empty shared draw initialized');
         assert(get('shakeSeconds').value === '5', 'default shake time is five seconds');
+        assert(get('oneWinPerParticipant').checked && app.oneWinPerParticipant, 'one-prize rule defaults to enabled');
         const heading = doc.querySelector('.header h1');
         assert(heading.textContent === '🎄 Cathay Pacific Christmas Party 🎄', 'empty year is omitted from heading');
         assert(!get('syncRefresh') && !get('syncStatus'), 'sync button and status are not displayed');
@@ -77,6 +78,9 @@
         app.addParticipant();
         get('participantName').value = 'Synthetic B';
         get('participantCompany').value = 'Cathay Pacific';
+        app.addParticipant();
+        get('participantName').value = 'Synthetic C';
+        get('participantCompany').value = 'PPL';
         app.addParticipant();
         get('prizeName').value = 'Synthetic prize';
         assert(get('newPrizeEligibility').querySelector('legend').textContent === 'Eligible partners', 'new prize legend uses partner wording');
@@ -105,14 +109,14 @@
         assert(app.prizes[0].name === 'Updated & "Synthetic" prize', 'cancelling preserves the name');
         await app.saveSettings();
         assert(get('draw').classList.contains('active'), 'saving returns to draw page');
-        assert(win.syntheticServer.state.participants.length === 2, 'settings saved remotely');
+        assert(win.syntheticServer.state.participants.length === 3, 'settings saved remotely');
         assert(win.syntheticServer.state.year === '2030' && heading.textContent === '🎄 Cathay Pacific Christmas Party 2030 🎄',
             'year is saved remotely and displayed');
         const headingRange = doc.createRange();
         headingRange.selectNodeContents(heading);
         assert(headingRange.getBoundingClientRect().width <= heading.clientWidth, 'heading fits with the year');
         assert(win.syntheticServer.state.prizes[0].name === 'Updated & "Synthetic" prize', 'updated prize name saved remotely');
-        assert(app.getEligibleParticipants('PPL').length === 1, 'existing eligibility preserved');
+        assert(app.getEligibleParticipants('PPL').length === 2, 'existing eligibility preserved');
         get('settingsToggle').click();
         assert(get('partyYear').value === '2030', 'settings show saved year');
         get('partyYear').value = '20';
@@ -133,6 +137,7 @@
         assert(win.syntheticServer.state.year === '' && heading.textContent === '🎄 Cathay Pacific Christmas Party 🎄',
             'clearing year is saved and removes it from heading');
         const realSetTimeout = win.setTimeout;
+        win.Math.random = () => 0;
         let drawDelay, drawCallback;
         win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
         app.startDraw();
@@ -288,6 +293,51 @@
         await tick();
         assert(!get('result').open && !get('result').classList.contains('show'), 'backdrop dismisses result without changing it');
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'closing preserves result');
+        assert(app.getEligibleParticipants('').length === 2 &&
+            app.getEligibleParticipants('')[0].name === 'Synthetic B' &&
+            app.getEligibleParticipants('PPL').length === 1 &&
+            app.getEligibleParticipants('PPL')[0].name === 'Synthetic C',
+            'previous winners are excluded from unrestricted and restricted prizes');
+        assert(!app.getEligibleParticipants('PPL').some(person => person.name === 'Synthetic A'),
+            'redrawing excludes the current winner');
+        const participantsBefore = app.participants;
+        const drawsBefore = app.drawnPrizes;
+        app.participants = [
+            {name:'  SYNTHETIC   A ',company:'ppl'},
+            {name:'Synthetic A',company:'Cathay Pacific'},
+            {name:'Synthetic B',company:'PPL'}
+        ];
+        app.drawnPrizes = [drawsBefore[0], {prize:{name:'Second'},winner:app.participants[2]}];
+        assert(app.getEligibleParticipants('').length === 1 &&
+            app.getEligibleParticipants('')[0].company === 'Cathay Pacific',
+            'matching names and companies are excluded without excluding a different company');
+        assert(app.getEligibleParticipants('').length === 1 &&
+            app.getEligibleParticipants('').some(person => person.company === 'Cathay Pacific') &&
+            !app.getEligibleParticipants('').some(person => person.name === 'Synthetic B'),
+            'draw excludes all prior winners and treats normalized name and company as identity');
+        app.participants = participantsBefore;
+        app.drawnPrizes = drawsBefore;
+        get('settingsToggle').click();
+        get('oneWinPerParticipant').checked = false;
+        let askedToReset = false;
+        win.confirm = () => { askedToReset = true; return false; };
+        await app.saveSettings();
+        assert(!askedToReset && !win.syntheticServer.state.oneWinPerParticipant &&
+            win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A' &&
+            win.syntheticServer.state.currentDrawIndex === 0 &&
+            app.getEligibleParticipants('PPL').some(person => person.name === 'Synthetic A'),
+            'disabling the rule preserves results and allows repeat wins');
+        app.dismissResult();
+        get('settingsToggle').click();
+        get('oneWinPerParticipant').checked = true;
+        await app.saveSettings();
+        assert(!askedToReset && win.syntheticServer.state.oneWinPerParticipant &&
+            win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A' &&
+            app.getEligibleParticipants('PPL').length === 1 &&
+            app.getEligibleParticipants('PPL')[0].name === 'Synthetic C',
+            'enabling the rule preserves existing results and excludes prior winners');
+        win.confirm = () => true;
+        app.dismissResult();
         app.updateDrawInfo();
         assert(get('result').matches(':modal'), 'returning to a drawn prize reopens its result');
         win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
@@ -311,10 +361,41 @@
         assert(revealDelay === 1000 && !get('result').open && app.isDrawing, 'redraw also waits before revealing');
         win.clearTimeout(app.drawTimer);
         await revealCallback();
-        assert(get('result').matches(':modal'), 'redraw result reopens modal');
+        assert(get('result').matches(':modal') &&
+            win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic C' &&
+            win.syntheticServer.state.drawnParticipantHistory.some(person => person.name === 'Synthetic A') &&
+            !app.getEligibleParticipants('').some(person => person.name === 'Synthetic A'),
+            'redraw chooses a new winner and retains the former winner in history');
         await app.nextDraw();
         assert(!get('result').open && app.currentDrawIndex === 1, 'next prize closes modal and advances');
         assert(!get('syncGate').hidden === false, 'draw remains visible');
+        win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
+        app.startDraw();
+        win.setTimeout = realSetTimeout;
+        win.clearTimeout(app.drawTimer);
+        win.setTimeout = (callback, delay) => { revealDelay = delay; revealCallback = callback; return realSetTimeout(callback, delay); };
+        drawCallback();
+        win.setTimeout = realSetTimeout;
+        win.clearTimeout(app.drawTimer);
+        await revealCallback();
+        assert(win.syntheticServer.state.drawnPrizes[1].winner.name === 'Synthetic B' &&
+            app.getEligibleParticipants('').length === 0,
+            'an unrestricted draw awards the remaining participant and exhausts eligibility');
+        const exhaustedVersion = win.syntheticServer.version;
+        win.setTimeout = (callback, delay) => { drawDelay = delay; drawCallback = callback; return realSetTimeout(callback, delay); };
+        app.redraw();
+        win.setTimeout = realSetTimeout;
+        win.clearTimeout(app.drawTimer);
+        win.setTimeout = (callback, delay) => { revealDelay = delay; revealCallback = callback; return realSetTimeout(callback, delay); };
+        drawCallback();
+        win.setTimeout = realSetTimeout;
+        win.clearTimeout(app.drawTimer);
+        await revealCallback();
+        assert(win.syntheticServer.version === exhaustedVersion && !app.isDrawing &&
+            get('result').open && win.syntheticServer.state.drawnPrizes[1].winner.name === 'Synthetic B' &&
+            win.alerts.some(text => text.includes('No eligible participants')),
+            'an exhausted redraw reports no eligible participants and preserves the previous result');
+        app.dismissResult();
         get('settingsToggle').click();
         get('shakeSeconds').value = '0';
         await app.saveSettings();
@@ -360,14 +441,14 @@
         win.confirm = () => false;
         participantsButton.click();
         prizesButton.click();
-        assert(app.participants.length === 2 && app.prizes.length === 2, 'cancel leaves both lists intact');
+        assert(app.participants.length === 3 && app.prizes.length === 2, 'cancel leaves both lists intact');
         win.confirm = () => true;
         participantsButton.click();
         assert(app.participants.length === 0 && app.prizes.length === 2, 'remove all participants changes only participants');
-        assert(win.syntheticServer.state.participants.length === 2, 'remove all does not immediately modify shared data');
+        assert(win.syntheticServer.state.participants.length === 3, 'remove all does not immediately modify shared data');
         win.confirm = () => false;
         await app.saveSettings();
-        assert(win.syntheticServer.state.participants.length === 2, 'cancelling empty save preserves shared data');
+        assert(win.syntheticServer.state.participants.length === 3, 'cancelling empty save preserves shared data');
         win.confirm = () => true;
         await app.saveSettings();
         assert(win.syntheticServer.state.participants.length === 0 && win.syntheticServer.state.prizes.length === 2 &&
