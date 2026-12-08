@@ -169,6 +169,11 @@
         assert(app.prizes[0].name === 'Updated & "Synthetic" prize', 'cancelling preserves the name');
         await app.saveSettings();
         assert(get('draw').classList.contains('active'), 'saving returns to draw page');
+        assert(get('drawInfo').classList.contains('has-prize') &&
+            Math.abs(parseFloat(win.getComputedStyle(get('drawInfo')).fontSize) - 41.6) < 0.1 &&
+            Math.abs(parseFloat(win.getComputedStyle(get('currentPrize')).fontSize) - 48) < 0.1 &&
+            Math.abs(parseFloat(win.getComputedStyle(get('giftBox')).marginTop) - (80 - 5 * 4 / 3)) < 0.1,
+            'prize labels are twice as large and the gift is positioned five points higher');
         assert(win.syntheticServer.state.participants.length === 3, 'settings saved remotely');
         assert(win.syntheticServer.state.year === '2030' && heading.textContent === '🎄 Cathay Pacific Christmas Party 2030 🎄',
             'year is saved remotely and displayed');
