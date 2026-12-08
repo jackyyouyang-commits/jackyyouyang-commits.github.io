@@ -142,31 +142,44 @@
         const lid = doc.querySelector('.gift-lid');
         const ribbons = doc.querySelector('.gift-ribbons');
         const explosion = doc.querySelector('.gift-explosion');
+        const sparkles = [...doc.querySelectorAll('.gift-sparkles > *')];
         const svg = doc.querySelector('#giftBox svg');
         assert(win.getComputedStyle(ribbons).opacity === '0', 'ribbons are hidden before the pop');
         assert(win.getComputedStyle(explosion).opacity === '0', 'explosion is hidden before the pop');
+        assert(sparkles.length > 0 && sparkles.every(spark => win.getComputedStyle(spark).opacity === '0'),
+            'sparkles are hidden before the pop');
         if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             assert(lid.getAnimations().length === 0 && ribbons.getAnimations().length === 0 &&
-                explosion.getAnimations().length === 0 && svg.getAnimations().length === 0 &&
+                explosion.getAnimations().length === 0 && sparkles.every(spark => spark.getAnimations().length === 0) &&
+                svg.getAnimations().length === 0 &&
                 win.getComputedStyle(svg).filter !== 'none', 'reduced motion keeps a static glow without animation');
         } else {
             const lidAnimation = lid.getAnimations()[0];
             const ribbonAnimation = ribbons.getAnimations()[0];
             const explosionAnimation = explosion.getAnimations()[0];
+            const sparkleAnimations = sparkles.map(spark => spark.getAnimations()[0]);
             assert(lidAnimation, 'lid animates during the draw');
             assert(ribbonAnimation, 'ribbons animate with the lid');
             assert(explosionAnimation, 'explosion animates with the lid');
-            for (const animation of [lidAnimation, ribbonAnimation, explosionAnimation]) {
+            assert(sparkleAnimations.every(Boolean), 'sparkles animate with the lid');
+            for (const animation of [lidAnimation, ribbonAnimation, explosionAnimation, ...sparkleAnimations]) {
                 const timing = animation.effect.getTiming();
                 assert(timing.delay === 4400 && timing.duration === 600,
                     'rapid effect runs in the last 600ms of the draw');
             }
-            explosionAnimation.currentTime = 4550;
+            explosionAnimation.currentTime = 4670;
             assert(Number(win.getComputedStyle(explosion).opacity) > 0.8, 'explosion flashes before the result');
             lidAnimation.currentTime = 4600;
             ribbonAnimation.currentTime = 4800;
-            assert(win.getComputedStyle(lid).transform !== 'none' &&
-                win.getComputedStyle(lid).transform !== 'matrix(1, 0, 0, 1, 0, 0)', 'lid pops open before the result');
+            const lidTransform = new win.DOMMatrix(win.getComputedStyle(lid).transform);
+            assert(lidTransform.m42 < -20 && Number(win.getComputedStyle(lid).opacity) > 0.9,
+                'lid rises visibly into the air');
+            lidAnimation.currentTime = 4700;
+            assert(Number(win.getComputedStyle(lid).opacity) === 0, 'lid disappears in the burst');
+            sparkleAnimations.forEach(animation => { animation.currentTime = 4850; });
+            assert(sparkles.every(spark => Number(win.getComputedStyle(spark).opacity) > 0 &&
+                Math.abs(new win.DOMMatrix(win.getComputedStyle(spark).transform).m41) > 10),
+                'sparkles fly outward from the burst');
             assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst out before the result');
             assert(svg.getAnimations().length > 0, 'gift glows during the draw');
         }
@@ -175,6 +188,7 @@
         await app.completeDraw();
         assert(win.getComputedStyle(ribbons).opacity === '0', 'ribbons reset after the draw');
         assert(win.getComputedStyle(explosion).opacity === '0', 'explosion resets after the draw');
+        assert(sparkles.every(spark => win.getComputedStyle(spark).opacity === '0'), 'sparkles reset after the draw');
         assert(win.syntheticServer.state.drawnPrizes[0].winner.name === 'Synthetic A', 'eligible winner saved');
         assert(get('result').open && get('result').matches(':modal'), 'committed result is a modal dialog');
         assert(get('result').contains(doc.activeElement), 'modal receives keyboard focus');
@@ -203,7 +217,7 @@
         assert(win.getComputedStyle(ribbons).opacity === '0', 'redraw restarts with ribbons hidden');
         assert(win.getComputedStyle(explosion).opacity === '0', 'redraw restarts with explosion hidden');
         if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            explosion.getAnimations()[0].currentTime = 4550;
+            explosion.getAnimations()[0].currentTime = 4670;
             assert(Number(win.getComputedStyle(explosion).opacity) > 0.8, 'explosion repeats on redraw');
             ribbons.getAnimations()[0].currentTime = 4800;
             assert(Number(win.getComputedStyle(ribbons).opacity) > 0.9, 'ribbons burst again on redraw');
