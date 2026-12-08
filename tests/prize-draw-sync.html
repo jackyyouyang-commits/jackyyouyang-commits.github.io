@@ -6,7 +6,7 @@
   <button id="syncRetry" hidden></button>
   <p id="syncGateStatus"></p></div>
 <button id="settingsToggle"></button><button class="nav-btn" data-page="draw"></button>
-<div id="settings"><input id="partyYear"><input type="number" id="shakeSeconds"><input type="checkbox" id="oneWinPerParticipant"></div><div id="draw" class="active"></div>
+<div id="settings"><input id="partyYear"><input type="number" id="shakeSeconds"><input type="checkbox" id="oneWinPerParticipant"><button id="resetDrawBtn">Reset Draw</button></div><div id="draw" class="active"></div>
 <div id="result" class="show"></div><button id="giftBox"></button>
 <pre id="testResult">RUNNING</pre>
 <script src="../prize-draw-sync.js"></script>
@@ -62,6 +62,7 @@
         const original = JSON.stringify({participants:state.participants,prizes:state.prizes});
         localStorage.setItem('prizeDrawSettings', original);
         prizeDrawSync.install(app);
+        el('resetDrawBtn').addEventListener('click', () => app.resetDraw());
         prizeDrawSync.start();
         await tick();
         assert(!el('syncRetry').hidden && el('syncGateStatus').textContent.includes('connection failed'), 'connection errors surfaced');
@@ -147,6 +148,37 @@
         assert(!asked && JSON.stringify(server.state.drawnPrizes) === previousResults &&
             server.state.currentDrawIndex === previousIndex, 'saving unchanged settings preserves results and progress');
         window.confirm = () => confirmDiscard;
+        const preReset = clone(server);
+        el('oneWinPerParticipant').checked = false;
+        await app.resetDraw();
+        assert(JSON.stringify(server) === JSON.stringify(preReset) && !el('oneWinPerParticipant').checked &&
+            alerts.some(text => text.includes('unsaved settings')), 'reset refuses to discard settings drafts');
+        el('oneWinPerParticipant').checked = true;
+        confirmDiscard = false;
+        el('resetDrawBtn').click(); await tick();
+        assert(JSON.stringify(server) === JSON.stringify(preReset), 'cancelled reset leaves results unchanged');
+        confirmDiscard = true;
+        server = {version:preReset.version + 1,state:{...clone(preReset.state),year:'2032'}};
+        const concurrentState = clone(server);
+        await app.resetDraw();
+        assert(JSON.stringify(server) === JSON.stringify(concurrentState) &&
+            alerts.some(text => text.includes('not reset') && text.includes('version conflict')),
+            'stale reset does not overwrite another device');
+        el('syncRetry').click(); await tick();
+        assert(el('syncGate').hidden && app.year === '2032', 'reset conflict recovers by loading current state');
+        const beforeSuccessfulReset = clone(server.state);
+        el('resetDrawBtn').click(); await tick();
+        assert(server.state.drawnPrizes.length === 0 && server.state.drawnParticipantHistory.length === 0 &&
+            server.state.currentDrawIndex === 0 &&
+            JSON.stringify(server.state.participants) === JSON.stringify(beforeSuccessfulReset.participants) &&
+            JSON.stringify(server.state.prizes) === JSON.stringify(beforeSuccessfulReset.prizes) &&
+            server.state.year === beforeSuccessfulReset.year && server.state.shakeSeconds === beforeSuccessfulReset.shakeSeconds &&
+            server.state.oneWinPerParticipant === beforeSuccessfulReset.oneWinPerParticipant,
+            'confirmed reset clears shared progress and keeps all settings');
+        const resetVersion = server.version;
+        await app.resetDraw();
+        assert(server.version === resetVersion && alerts.some(text => text.includes('already reset')),
+            'resetting an already reset draw does not write');
         el('settings').classList.remove('active');
         failRead = true;
         await interval();

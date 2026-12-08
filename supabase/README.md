@@ -58,6 +58,10 @@ the public database does not enforce it against direct writes.
 A write requires
 the current server version; on a conflict, refresh and reconcile rather than
 retrying blindly. Offline edits and failed saves are not automatically saved.
+**Reset Draw** in Settings requires confirmation and permanently clears shared
+winners, draw history, and progress for everyone while keeping participants,
+prizes, and settings. Save or discard settings drafts before resetting. A
+version conflict leaves the newer shared draw unchanged.
 Remove All changes only the current settings draft; Save & Start confirms and
 shares an empty list. A draw cannot start without participants and prizes.
 The server validates the basic state shape, not the business meaning of each

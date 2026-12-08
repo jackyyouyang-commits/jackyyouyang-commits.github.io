@@ -34,7 +34,7 @@
                 }
             })};
         `;
-        html = html.replace('<script src="prize-draw-sync.js?v=10"><\/script>',
+        html = html.replace('<script src="prize-draw-sync.js?v=11"><\/script>',
             '<script>' + stub + '\n' + sync + '<\/script>');
         const frame = document.getElementById('appFrame');
         const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
@@ -440,6 +440,21 @@
             'an exhausted redraw reports no eligible participants and preserves the previous result');
         app.dismissResult();
         get('settingsToggle').click();
+        const beforeReset = JSON.stringify(win.syntheticServer);
+        win.confirm = () => false;
+        get('resetDrawBtn').click();
+        await tick();
+        assert(JSON.stringify(win.syntheticServer) === beforeReset, 'cancelling reset preserves the shared draw');
+        win.confirm = () => true;
+        get('resetDrawBtn').click();
+        await tick();
+        assert(win.syntheticServer.state.drawnPrizes.length === 0 &&
+            win.syntheticServer.state.drawnParticipantHistory.length === 0 &&
+            win.syntheticServer.state.currentDrawIndex === 0 &&
+            win.syntheticServer.state.participants.length === 3 && win.syntheticServer.state.prizes.length === 2 &&
+            win.syntheticServer.state.shakeSeconds === 5 && win.syntheticServer.state.oneWinPerParticipant &&
+            app.getEligibleParticipants('PPL').length === 2 && get('settings').classList.contains('active'),
+            'confirmed reset clears shared results and history but keeps settings and restores eligibility');
         get('shakeSeconds').value = '0';
         await app.saveSettings();
         assert(win.syntheticServer.state.shakeSeconds === 5 && win.alerts.some(text => text.includes('between 1 and 60')),

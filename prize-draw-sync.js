@@ -195,6 +195,31 @@ const prizeDrawSync = (() => {
             if (busy || version === null) return;
             originalRedraw();
         };
+        app.resetDraw = async function () {
+            if (busy || version === null || this.isDrawing) return;
+            if (dirty()) {
+                alert('Save or discard your unsaved settings changes before resetting the draw.');
+                return;
+            }
+            if (!baseline.drawnPrizes.some(Boolean) && !baseline.drawnParticipantHistory.length &&
+                baseline.currentDrawIndex === 0) {
+                alert('The draw is already reset.');
+                return;
+            }
+            if (!confirm('Reset the shared draw for everyone? This permanently clears all winners and draw history and returns to the first prize. Participants, prizes, and settings will be kept.')) return;
+            const state = copy(baseline);
+            state.drawnPrizes = [];
+            state.drawnParticipantHistory = [];
+            state.currentDrawIndex = 0;
+            setBusy(true);
+            try {
+                await save(state);
+                alert('The shared draw has been reset.');
+            } catch (error) {
+                showSyncFailure('The draw was not reset: ' + errorText(error) + '. Use Retry connection to inspect the shared draw.');
+                alert('The draw was not reset: ' + errorText(error) + '. Refresh to inspect the shared draw before trying again.');
+            } finally { setBusy(false); }
+        };
         app.saveSettings = async function () {
             if (busy || version === null) return;
             if (!/^(\d{4})?$/.test(this.year)) {
